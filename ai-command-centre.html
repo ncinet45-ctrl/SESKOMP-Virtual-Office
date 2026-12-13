@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Command Centre — SESKOMP VIRTUAL OFFICE</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6B8E23" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/seskomp-supabase.js"></script>
+  <style>
+    :root { --macha:#6B8E23; --darkgreen:#1E3F20; --gold:#C5A059; --gold-light:#FBF6EA; --lightgrey:#F4F6F4; --white:#FFFFFF; --border:#E5E7EB; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--lightgrey); color: var(--darkgreen); font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 900px) { .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; }
+    .header-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; position: sticky; top: 0; z-index: 20; }
+    .banner { background: var(--darkgreen); color: var(--white); border-radius: 1rem; padding: 1.25rem; border-bottom: 4px solid var(--gold); }
+    .badge-gold { background: var(--gold-light); color: var(--darkgreen); border: 1px solid rgba(197,160,89,0.5); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .btn { border: none; border-radius: 0.6rem; padding: 0.5rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-block; }
+    .btn-macha { background: var(--macha); color: var(--white); }
+    .btn-macha:hover { background: var(--darkgreen); }
+    .btn-dark { background: var(--darkgreen); color: var(--white); }
+    .btn-light { background: var(--white); color: var(--darkgreen); border: 1px solid #D1D5DB; }
+    .btn-danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, textarea { width: 100%; border: 1px solid #D1D5DB; border-radius: 0.55rem; padding: 0.55rem 0.7rem; font-size: 0.85rem; font-family: inherit; color: var(--darkgreen); background: var(--white); }
+    .task-card { border: 1px solid var(--border); border-radius: 0.85rem; padding: 0.9rem; background: var(--white); }
+    .muted { color: #6B7280; font-size: 0.75rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .flex-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header class="header-bar">
+    <div class="container flex-between">
+      <div class="flex-gap">
+        <a href="/index.html" class="btn btn-light">← Dashboard Utama</a>
+        <div>
+          <strong style="font-size:0.95rem;">AI Command Centre</strong>
+          <div class="muted">Penyelarasan Arahan ke 4 Pegawai AI & Bilik Operasi (Supabase Sync)</div>
+        </div>
+      </div>
+      <div class="flex-gap">
+        <button onclick="pullCommandsFromSupabase()" class="btn btn-light">Tarik Data Awan</button>
+        <select id="roleMode" onchange="renderCommandTasks()" style="width:auto; min-width:170px;">
+          <option value="admin">Mod Admin (Lulus / Tolak)</option>
+          <option value="user">Mod Staf Pengguna</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid" style="gap:1.25rem;">
+    <section class="banner">
+      <span class="badge-gold">PUSAT ARAHAN BERSEPADU · SUPABASE SYNC AKTIF</span>
+      <h1 style="margin:0.4rem 0 0.2rem; font-size:1.3rem;">AI Command Centre — Penyelarasan Bilik & Pegawai AI</h1>
+      <p style="margin:0; font-size:0.82rem; color:#E5E7EB;">Hantar arahan bersepadu untuk Suria (Bilik OPR), Jane (Bilik Mesyuarat), Sofie (Bilik Akaun), dan Maya (Bilik Tugas Khas).</p>
+    </section>
+
+    <section class="grid grid-cols-4">
+      <div class="card"><div class="muted">Bilik OPR</div><strong style="font-size:1rem;">Suria</strong><div style="margin-top:0.4rem;"><a href="/bilik-opr-suria.html" class="btn btn-light">Buka Bilik OPR</a></div></div>
+      <div class="card"><div class="muted">Bilik Mesyuarat</div><strong style="font-size:1rem;">Jane</strong><div style="margin-top:0.4rem;"><a href="/bilik-mesyuarat-jane.html" class="btn btn-light">Buka Bilik Mesyuarat</a></div></div>
+      <div class="card"><div class="muted">Bilik Akaun</div><strong style="font-size:1rem;">Sofie</strong><div style="margin-top:0.4rem;"><a href="/bilik-akaun-sofie.html" class="btn btn-light">Buka Bilik Akaun</a></div></div>
+      <div class="card"><div class="muted">Bilik Tugas Khas</div><strong style="font-size:1rem;">Maya</strong><div style="margin-top:0.4rem;"><a href="/bilik-tugas-khas-maya.html" class="btn btn-light">Buka Bilik Tugas Khas</a></div></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 0.75rem; font-size:1rem;">Hantar Arahan Baharu ke Command Centre</h2>
+      <form id="commandDispatchForm" class="grid" style="gap:0.75rem;">
+        <div><label>Arahan / Tugasan</label><textarea id="cmdText" rows="2" required placeholder="Contoh: Sediakan draf OPR program sekolah dan semak bajet berkaitan..."></textarea></div>
+        <div class="grid grid-cols-2" style="gap:0.75rem;">
+          <div><label>Pegawai AI Utama</label><select id="cmdPrimaryStaff" onchange="syncRoomFromStaff()"><option value="suria">Suria (Bilik OPR)</option><option value="jane">Jane (Bilik Mesyuarat)</option><option value="sofie">Sofie (Bilik Akaun)</option><option value="maya">Maya (Bilik Tugas Khas)</option></select></div>
+          <div><label>Bilik Sasaran</label><select id="cmdPrimaryRoom"><option>Bilik OPR</option><option>Bilik Mesyuarat</option><option>Bilik Akaun</option><option>Bilik Tugas Khas</option></select></div>
+        </div>
+        <div class="flex-gap"><button type="submit" class="btn btn-macha">Hantar & Rekod Tugasan</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="flex-between" style="margin-bottom:0.75rem;">
+        <h2 style="margin:0; font-size:1rem;">Senarai Tugasan Command Centre</h2>
+        <span class="muted" id="taskCountLabel">0 rekod</span>
+      </div>
+      <div id="commandTaskList" class="grid" style="gap:0.75rem;"></div>
+    </section>
+  </main>
+
+  <script>
+    const DB_NAME = 'SESKOMP_COMMAND_CENTRE_DB', DB_VERSION = 1;
+    let db = null;
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function syncRoomFromStaff() {
+      const map = { suria: 'Bilik OPR', jane: 'Bilik Mesyuarat', sofie: 'Bilik Akaun', maya: 'Bilik Tugas Khas' };
+      document.getElementById('cmdPrimaryRoom').value = map[document.getElementById('cmdPrimaryStaff').value] || 'Bilik OPR';
+    }
+
+    function openDb() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => { const d = e.target.result; if (!d.objectStoreNames.contains('command_tasks')) d.createObjectStore('command_tasks', { keyPath: 'id' }); };
+        req.onsuccess = (e) => { db = e.target.result; res(db); };
+        req.onerror = (e) => rej(e.target.error);
+      });
+    }
+    const getAllCmd = () => new Promise((res, rej) => { const r = db.transaction('command_tasks', 'readonly').objectStore('command_tasks').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+    const putCmd = (rec) => new Promise((res, rej) => { const r = db.transaction('command_tasks', 'readwrite').objectStore('command_tasks').put(rec); r.onsuccess = () => res(rec); r.onerror = () => rej(r.error); });
+    const delCmd = (id) => new Promise((res, rej) => { const r = db.transaction('command_tasks', 'readwrite').objectStore('command_tasks').delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+
+    async function syncCmdRow(rec) {
+      if (!window.seskompCloudSync) return;
+      await window.seskompCloudSync.upsert('vo_command_tasks', {
+        id: rec.id, command_text: rec.commandText, primary_staff: rec.primaryStaff, primary_room: rec.primaryRoom,
+        draft_result: rec.draftResult, approval_status: rec.approvalStatus, payload_json: rec, created_at: rec.createdAt
+      });
+    }
+
+    document.getElementById('commandDispatchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const commandText = document.getElementById('cmdText').value.trim();
+      if (!commandText) return;
+      const primaryStaff = document.getElementById('cmdPrimaryStaff').value;
+      const primaryRoom = document.getElementById('cmdPrimaryRoom').value;
+      const rec = {
+        id: 'CMD-' + Date.now(),
+        commandText,
+        primaryStaff,
+        primaryRoom,
+        draftResult: `Draf arahan diagihkan kepada ${primaryStaff.toUpperCase()} (${primaryRoom}). Maklumat terperinci: PERLU DIISI.`,
+        approvalStatus: 'Menunggu Kelulusan Admin',
+        createdAt: new Date().toISOString()
+      };
+      await putCmd(rec);
+      await syncCmdRow(rec);
+      e.target.reset();
+      syncRoomFromStaff();
+      await renderCommandTasks();
+    });
+
+    async function decideTaskApproval(id, status) {
+      if (document.getElementById('roleMode').value !== 'admin') { alert('Tukar ke Mod Admin untuk meluluskan atau menolak.'); return; }
+      const list = await getAllCmd();
+      const rec = list.find(x => x.id === id);
+      if (!rec) return;
+      rec.approvalStatus = status;
+      await putCmd(rec);
+      await syncCmdRow(rec);
+      await renderCommandTasks();
+    }
+
+    async function removeCommandTask(id) {
+      if (!confirm('Padam tugasan ini?')) return;
+      await delCmd(id);
+      if (window.seskompCloudSync) await window.seskompCloudSync.remove('vo_command_tasks', id);
+      await renderCommandTasks();
+    }
+
+    async function pullCommandsFromSupabase() {
+      if (!window.seskompCloudSync || !navigator.onLine) return;
+      const res = await window.seskompCloudSync.fetchAll('vo_command_tasks', 'created_at', false);
+      if (res.ok && Array.isArray(res.data)) {
+        for (const r of res.data) {
+          await putCmd({
+            id: r.id, commandText: r.command_text || 'PERLU DIISI', primaryStaff: r.primary_staff || 'suria',
+            primaryRoom: r.primary_room || 'Bilik OPR', draftResult: r.draft_result || '',
+            approvalStatus: r.approval_status || 'Menunggu Kelulusan Admin', createdAt: r.created_at || new Date().toISOString()
+          });
+        }
+        await renderCommandTasks();
+      }
+    }
+
+    async function renderCommandTasks() {
+      const role = document.getElementById('roleMode').value;
+      const list = await getAllCmd();
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      document.getElementById('taskCountLabel').textContent = `${list.length} rekod`;
+      const box = document.getElementById('commandTaskList');
+      if (list.length === 0) { box.innerHTML = '<p class="muted">Belum ada arahan direkodkan.</p>'; return; }
+      box.innerHTML = list.map(t => `
+        <div class="task-card">
+          <div class="flex-between">
+            <div><strong>${esc(t.commandText)}</strong><div class="muted">${esc(t.primaryRoom)} · Pegawai: ${esc(String(t.primaryStaff || '').toUpperCase())} · ${esc(t.id)}</div></div>
+            <span class="badge-gold">${esc(t.approvalStatus)}</span>
+          </div>
+          <p style="margin:0.5rem 0 0; font-size:0.82rem;">${esc(t.draftResult)}</p>
+          <div class="flex-gap" style="margin-top:0.6rem;">
+            ${role === 'admin' ? `<button onclick="decideTaskApproval('${t.id}','Diluluskan Admin')" class="btn btn-macha" style="padding:0.25rem 0.6rem;">Luluskan</button><button onclick="decideTaskApproval('${t.id}','Ditolak Admin')" class="btn btn-light" style="padding:0.25rem 0.6rem;">Tolak</button>` : ''}
+            <button onclick="removeCommandTask('${t.id}')" class="btn btn-danger" style="padding:0.25rem 0.6rem;">Padam</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    (async function init() { syncRoomFromStaff(); await openDb(); await pullCommandsFromSupabase(); await renderCommandTasks(); })();
+  </script>
+</body>
+</html>

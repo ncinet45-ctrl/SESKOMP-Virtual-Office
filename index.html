@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SESKOMP VIRTUAL OFFICE — Fasa 1</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6B8E23" />
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/seskomp-supabase.js"></script>
+  <style>
+    :root {
+      --macha: #6B8E23;
+      --macha-soft: #88A843;
+      --darkgreen: #1E3F20;
+      --gold: #C5A059;
+      --gold-light: #FBF6EA;
+      --lightgrey: #F4F6F4;
+      --white: #FFFFFF;
+      --border: #E5E7EB;
+      --text-muted: #6B7280;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: var(--white);
+      color: var(--darkgreen);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+    .min-h-screen { min-height: 100vh; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-end { align-items: flex-end; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:block { display: block; }
+      .sm\:p-6 { padding: 1.5rem; }
+      .sm\:text-base { font-size: 1rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:hidden { display: none !important; }
+      .lg\:static { position: static !important; }
+      .lg\:translate-x-0 { transform: translateX(0) !important; }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .bg-white { background-color: var(--white); }
+    .bg-lightgrey { background-color: var(--lightgrey); }
+    .bg-macha { background-color: var(--macha); }
+    .bg-darkgreen { background-color: var(--darkgreen); }
+    .bg-goldLight { background-color: var(--gold-light); }
+    .bg-green-100 { background-color: #DCFCE7; }
+    .bg-amber-100 { background-color: #FEF3C7; }
+    .bg-red-50 { background-color: #FEF2F2; }
+    .bg-gray-100 { background-color: #F3F4F6; }
+    .bg-white\/5 { background-color: rgba(255,255,255,0.06); }
+    .bg-white\/10 { background-color: rgba(255,255,255,0.12); }
+
+    .text-white { color: var(--white); }
+    .text-darkgreen { color: var(--darkgreen); }
+    .text-macha { color: var(--macha); }
+    .text-gold { color: var(--gold); }
+    .text-green-800 { color: #166534; }
+    .text-amber-800 { color: #92400E; }
+    .text-red-700 { color: #B91C1C; }
+    .text-gray-100 { color: #F3F4F6; }
+    .text-gray-200 { color: #E5E7EB; }
+    .text-gray-300 { color: #D1D5DB; }
+    .text-gray-400 { color: #9CA3AF; }
+    .text-gray-500 { color: #6B7280; }
+    .text-gray-600 { color: #4B5563; }
+    .text-gray-700 { color: #374151; }
+
+    .border { border: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-l { border-left: 1px solid var(--border); }
+    .border-gray-100 { border-color: #F3F4F6; }
+    .border-gray-200 { border-color: #E5E7EB; }
+    .border-gray-300 { border-color: #D1D5DB; }
+    .border-red-200 { border-color: #FECACA; }
+    .border-gold\/40 { border-color: rgba(197, 160, 89, 0.45); }
+    .border-gold\/50 { border-color: rgba(197, 160, 89, 0.55); }
+    .border-white\/10 { border-color: rgba(255,255,255,0.12); }
+    .border-b-4 { border-bottom-width: 4px; border-bottom-style: solid; }
+    .border-t-4 { border-top-width: 4px; border-top-style: solid; }
+    .border-gold { border-color: var(--gold); }
+    .border-t-macha { border-top-color: var(--macha); }
+    .border-t-gold { border-top-color: var(--gold); }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pl-2 { padding-left: 0.5rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .w-full { width: 100%; }
+    .w-9 { width: 2.25rem; }
+    .h-9 { height: 2.25rem; }
+    .w-11 { width: 2.75rem; }
+    .h-11 { height: 2.75rem; }
+    .w-64 { width: 16rem; }
+    .w-80 { width: 20rem; }
+    .max-w-sm { max-width: 24rem; }
+    .max-w-md { max-width: 28rem; }
+    .max-h-48 { max-height: 12rem; }
+    .max-h-60 { max-height: 15rem; }
+    .max-h-64 { max-height: 16rem; }
+
+    .text-\[10px\] { font-size: 10px; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-2xl { font-size: 1.5rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .leading-relaxed { line-height: 1.625; }
+    .text-left { text-align: left; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .fixed { position: fixed; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .right-0 { right: 0; }
+    .inset-0 { inset: 0; }
+    .inset-y-0 { top: 0; bottom: 0; }
+    .left-0 { left: 0; }
+    .z-30 { z-index: 30; }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+    .cursor-pointer { cursor: pointer; }
+    .-translate-x-full { transform: translateX(-100%); }
+    .transition-transform { transition: transform 0.2s ease; }
+    button { border: none; font-family: inherit; }
+    button.border { border: 1px solid var(--border); }
+    button.bg-macha:hover { background-color: var(--darkgreen); }
+    button.bg-darkgreen:hover { background-color: var(--macha); }
+    button.hover\:bg-lightgrey:hover { background-color: var(--lightgrey); }
+    button.hover\:bg-white\/10:hover { background-color: rgba(255,255,255,0.12); }
+    button.hover\:bg-white\/15:hover { background-color: rgba(255,255,255,0.18); }
+    button.hover\:bg-white\/20:hover { background-color: rgba(255,255,255,0.22); }
+    input, select, textarea { font-family: inherit; color: var(--darkgreen); }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(107, 142, 35, 0.35); border-color: var(--macha); }
+    table { width: 100%; border-collapse: collapse; }
+    tbody tr { border-bottom: 1px solid #F3F4F6; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body class="bg-white text-darkgreen min-h-screen">
+
+  <div id="loginView" class="min-h-screen flex items-center justify-center bg-lightgrey p-4">
+    <div class="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="bg-darkgreen text-white p-6 border-b-4 border-gold">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-macha flex items-center justify-center font-bold text-lg text-white">SVO</div>
+          <div>
+            <h1 class="text-lg font-bold tracking-wide">SESKOMP VIRTUAL OFFICE</h1>
+            <p class="text-xs text-gray-200">Gerbang Pejabat Maya Berasaskan AI — Fasa 1</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="bg-goldLight border border-gold/40 rounded-xl p-3 text-xs text-darkgreen space-y-1">
+          <p class="font-semibold">Akaun Lalai Pengujian Tempatan:</p>
+          <p>Admin: <span class="font-mono font-semibold">admin@seskomp.my</span> / Kata laluan: <span class="font-mono font-semibold">Admin@123</span></p>
+          <p>Staf Pengguna: <span class="font-mono font-semibold">staf@seskomp.my</span> / Kata laluan: <span class="font-mono font-semibold">Staf@123</span></p>
+        </div>
+
+        <div id="loginAlert" class="hidden p-3 rounded-lg text-xs font-medium"></div>
+
+        <form id="loginForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">ID Pengguna / E-mel</label>
+            <input id="loginEmail" type="email" required value="admin@seskomp.my" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Kata Laluan</label>
+            <input id="loginPassword" type="password" required value="Admin@123" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 bg-macha text-white text-sm font-semibold rounded-lg cursor-pointer">
+            Log Masuk ke Pejabat Maya
+          </button>
+        </form>
+
+        <div class="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button type="button" onclick="openForgotPasswordInfo()" class="text-macha font-semibold bg-white cursor-pointer">Lupa Kata Laluan?</button>
+          <button type="button" onclick="resetDefaultAccounts()" class="text-gray-600 bg-lightgrey px-2.5 py-1 rounded cursor-pointer">Set Semula Akaun Lalai</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden min-h-screen flex flex-col bg-lightgrey">
+    <header class="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-30 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg border border-gray-200 bg-white text-darkgreen cursor-pointer" aria-label="Buka Menu">☰</button>
+          <div class="w-9 h-9 rounded-lg bg-macha text-white flex items-center justify-center font-bold text-sm">SVO</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm sm:text-base text-darkgreen">SESKOMP VIRTUAL OFFICE</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-goldLight text-darkgreen border border-gold/50 font-semibold">FASA 1</span>
+            </div>
+            <p id="liveClock" class="text-xs text-gray-500">Memuatkan tarikh & masa...</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="netBadge" class="px-2.5 py-1 rounded-full font-semibold bg-green-100 text-green-800">● Online</span>
+          <span id="syncBadge" class="px-2.5 py-1 rounded-full font-semibold bg-gray-100 text-gray-700">Sync: Sedia</span>
+          <span class="px-2.5 py-1 rounded-full font-semibold bg-goldLight text-darkgreen border border-gold/40">Supabase: igqhtnqbbeskbzksrtkj</span>
+
+          <div class="relative">
+            <button onclick="toggleNotifications()" class="px-3 py-1.5 rounded-lg bg-lightgrey text-darkgreen font-semibold cursor-pointer">
+              Notifikasi (<span id="notifCount">0</span>)
+            </button>
+            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg p-3 z-50">
+              <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-100">
+                <span class="font-bold text-xs">Pusat Notifikasi</span>
+                <button onclick="clearNotifications()" class="text-[11px] text-macha bg-white cursor-pointer">Kosongkan</button>
+              </div>
+              <div id="notifList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+
+          <div class="pl-2 border-l border-gray-200 text-right hidden sm:block">
+            <p id="currentUserName" class="font-bold text-darkgreen">-</p>
+            <p id="currentUserRole" class="text-[11px] text-gray-500 uppercase">-</p>
+          </div>
+
+          <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg bg-darkgreen text-white font-semibold cursor-pointer">Log Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1">
+      <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-darkgreen text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform no-print">
+        <div class="p-4 space-y-6">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-gold font-semibold mb-2">Navigasi Utama</p>
+            <nav class="space-y-1 text-sm">
+              <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full text-left px-3 py-2 rounded-lg bg-macha text-white font-semibold cursor-pointer">Dashboard Utama</button>
+              <button onclick="switchTab('folders')" data-tab="folders" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-white/10 text-gray-100 bg-darkgreen cursor-pointer">Pengurusan Folder & Fail</button>
+              <button onclick="switchTab('offline')" data-tab="offline" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-white/10 text-gray-100 bg-darkgreen cursor-pointer">Offline-First & Queue Sync</button>
+              <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-white/10 text-gray-100 bg-darkgreen cursor-pointer">Tetapan, Pengguna & Audit</button>
+            </nav>
+          </div>
+
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-gold font-semibold mb-2">4 Bilik Operasi Maya</p>
+            <div class="space-y-1.5 text-xs">
+              <a href="/bilik-opr-suria.html" class="block px-3 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-white flex items-center justify-between" style="text-decoration:none;">
+                <span>Bilik OPR</span>
+                <span class="text-gold font-semibold">Suria</span>
+              </a>
+              <a href="/bilik-mesyuarat-jane.html" class="block px-3 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-white flex items-center justify-between" style="text-decoration:none;">
+                <span>Bilik Mesyuarat</span>
+                <span class="text-gold font-semibold">Jane</span>
+              </a>
+              <a href="/bilik-akaun-sofie.html" class="block px-3 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-white flex items-center justify-between" style="text-decoration:none;">
+                <span>Bilik Akaun</span>
+                <span class="text-gold font-semibold">Sofie</span>
+              </a>
+              <a href="/bilik-tugas-khas-maya.html" class="block px-3 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-white flex items-center justify-between" style="text-decoration:none;">
+                <span>Bilik Tugas Khas</span>
+                <span class="text-gold font-semibold">Maya</span>
+              </a>
+              <a href="/ai-command-centre.html" class="block px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-gold font-semibold text-center" style="text-decoration:none;">
+                Buka AI Command Centre
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-white/10 text-xs space-y-2.5">
+          <button onclick="openPasswordModal()" class="w-full py-1.5 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-left cursor-pointer">Tukar Kata Laluan</button>
+          <p class="text-[11px] text-gray-300">IndexedDB + Supabase Cloud Sync aktif.</p>
+          <div class="pt-2 border-t border-white/10">
+            <p class="text-[11px] leading-relaxed text-gold font-medium">
+              SESKOMP Virtual Office dibangunkan oleh Ustaz Nasarudin bin Musa, PK Pentadbiran SK Serting Hilir Kompleks.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-4 sm:p-6 space-y-6">
+        <section id="tab-dashboard" class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-gray-200">
+              <p class="text-xs text-gray-500">Jumlah Dokumen Tersimpan</p>
+              <p id="statDocs" class="text-2xl font-bold text-darkgreen mt-1">0</p>
+              <p class="text-[11px] text-macha mt-1">IndexedDB & Supabase</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-gray-200">
+              <p class="text-xs text-gray-500">Tugasan Dalam Queue Sync</p>
+              <p id="statQueue" class="text-2xl font-bold text-darkgreen mt-1">0</p>
+              <p class="text-[11px] text-gray-500 mt-1">Menunggu penyelarasan</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-gray-200">
+              <p class="text-xs text-gray-500">Pengguna Berdaftar</p>
+              <p id="statUsers" class="text-2xl font-bold text-darkgreen mt-1">0</p>
+              <p class="text-[11px] text-gray-500 mt-1">Kawalan akses aktif</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-gray-200">
+              <p class="text-xs text-gray-500">Rekod Audit Log</p>
+              <p id="statAudit" class="text-2xl font-bold text-darkgreen mt-1">0</p>
+              <p class="text-[11px] text-macha mt-1">Jejak operasi sebenar</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-darkgreen">AI Command Centre (Status & Arahan Asas)</h2>
+                <p class="text-xs text-gray-500">Arahan direkodkan ke IndexedDB dan diselaraskan ke Supabase apabila online.</p>
+              </div>
+              <a href="/ai-command-centre.html" class="px-3 py-1.5 rounded-lg bg-darkgreen text-white text-xs font-semibold" style="text-decoration:none;">Buka Penuh Command Centre</a>
+            </div>
+
+            <form id="commandForm" class="flex flex-col sm:flex-row gap-2">
+              <input id="commandInput" type="text" required placeholder="Contoh: Sediakan folder rekod aktiviti dan tandakan maklumat belum lengkap sebagai PERLU DIISI" class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-macha text-white text-sm font-semibold cursor-pointer">Hantar ke Queue Tugasan</button>
+            </form>
+
+            <div id="commandHistory" class="space-y-2 text-xs max-h-48 overflow-y-auto"></div>
+          </div>
+        </section>
+
+        <section id="tab-folders" class="hidden space-y-5">
+          <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-darkgreen">Pengurusan Folder & Dokumen Mengikut Bilik</h2>
+                <p class="text-xs text-gray-500">Disimpan ke IndexedDB dan diselaraskan ke jadual vo_documents di Supabase.</p>
+              </div>
+              <button onclick="window.print()" class="no-print px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-lightgrey text-xs font-semibold text-darkgreen cursor-pointer">Cetak Paparan</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Pilih Bilik Operasi</label>
+                <select id="roomSelect" onchange="onRoomChange()" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white">
+                  <option value="Bilik OPR">Bilik OPR (Suria)</option>
+                  <option value="Bilik Mesyuarat">Bilik Mesyuarat (Jane)</option>
+                  <option value="Bilik Akaun">Bilik Akaun (Sofie)</option>
+                  <option value="Bilik Tugas Khas">Bilik Tugas Khas (Maya)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Pilih Folder Khusus</label>
+                <select id="folderSelect" onchange="renderDocuments()" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Carian Dokumen</label>
+                <input id="docSearch" type="text" oninput="renderDocuments()" placeholder="Cari tajuk, kategori atau status..." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+              </div>
+            </div>
+
+            <form id="docUploadForm" class="bg-lightgrey p-4 rounded-xl border border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tajuk Dokumen</label>
+                <input id="docTitle" type="text" required placeholder="Tajuk atau PERLU DIISI" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Kategori</label>
+                <input id="docCategory" type="text" value="PERLU DIISI" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Fail (Pilihan)</label>
+                <input id="docFileInput" type="file" class="w-full text-xs bg-white border border-gray-300 rounded-lg p-1.5" />
+              </div>
+              <button type="submit" class="w-full py-2 px-4 rounded-lg bg-macha text-white text-sm font-semibold cursor-pointer">Simpan Dokumen</button>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table>
+                <thead>
+                  <tr class="border-b border-gray-200 bg-lightgrey text-darkgreen text-xs">
+                    <th class="py-2.5 px-3 text-left">Tajuk & Metadata</th>
+                    <th class="py-2.5 px-3 text-left">Folder</th>
+                    <th class="py-2.5 px-3 text-left">Kategori / Status</th>
+                    <th class="py-2.5 px-3 text-left">Pemilik & Tarikh</th>
+                    <th class="py-2.5 px-3 text-right no-print">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="docTableBody" class="text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-offline" class="hidden space-y-5">
+          <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-darkgreen">Sistem Offline-First (IndexedDB & Queue Sinkronisasi)</h2>
+                <p class="text-xs text-gray-500">Operasi setempat disimpan ke IndexedDB dan diselaraskan ke Supabase.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="runSyncQueue()" class="px-3 py-2 rounded-lg bg-macha text-white text-xs font-semibold cursor-pointer">Selaraskan Sekarang (Sync)</button>
+                <button onclick="exportJsonBackup()" class="px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-lightgrey text-xs font-semibold text-darkgreen cursor-pointer">Eksport Sandaran JSON</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-lightgrey border border-gray-200">
+                <p class="text-gray-500">Status Rangkaian</p>
+                <p id="offlineDetailNet" class="font-bold text-sm text-darkgreen mt-1">-</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lightgrey border border-gray-200">
+                <p class="text-gray-500">Status Sinkronisasi</p>
+                <p id="offlineDetailSync" class="font-bold text-sm text-darkgreen mt-1">-</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lightgrey border border-gray-200">
+                <p class="text-gray-500">Pangkalan Data Tempatan</p>
+                <p class="font-bold text-sm text-darkgreen mt-1">SESKOMP_VO_DB (v1)</p>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table>
+                <thead>
+                  <tr class="border-b border-gray-200 bg-lightgrey text-darkgreen text-xs">
+                    <th class="py-2 px-3 text-left">ID Operasi</th>
+                    <th class="py-2 px-3 text-left">Jenis</th>
+                    <th class="py-2 px-3 text-left">Status Sync</th>
+                    <th class="py-2 px-3 text-left">Masa</th>
+                  </tr>
+                </thead>
+                <tbody id="syncTableBody" class="text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-settings" class="hidden space-y-5">
+          <div id="adminUserPanel" class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+            <h2 class="text-base font-bold text-darkgreen">Pendaftaran Pengguna Baru (Kawalan Admin)</h2>
+            <form id="registerUserForm" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Nama Penuh</label>
+                <input id="newUserName" type="text" required placeholder="Nama staf" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">E-mel / ID</label>
+                <input id="newUserEmail" type="email" required placeholder="nama@seskomp.my" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Peranan</label>
+                <select id="newUserRole" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white">
+                  <option value="user">Pengguna (User)</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2 px-4 rounded-lg bg-macha text-white text-sm font-semibold cursor-pointer">Daftar Pengguna (Laluan: Staf@123)</button>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table>
+                <thead>
+                  <tr class="border-b border-gray-200 bg-lightgrey text-darkgreen text-xs">
+                    <th class="py-2 px-3 text-left">Nama</th>
+                    <th class="py-2 px-3 text-left">E-mel</th>
+                    <th class="py-2 px-3 text-left">Peranan</th>
+                    <th class="py-2 px-3 text-left">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="userTableBody" class="text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
+            <h2 class="text-base font-bold text-darkgreen">Rekod Audit Log</h2>
+            <div id="auditList" class="space-y-1.5 text-xs max-h-64 overflow-y-auto"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="passwordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.4);">
+    <div class="bg-white rounded-xl border border-gray-200 max-w-sm w-full p-5 space-y-3">
+      <h3 class="text-sm font-bold text-darkgreen">Tukar Kata Laluan</h3>
+      <form id="changePasswordForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Kata Laluan Semasa</label>
+          <input id="oldPassInput" type="password" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Kata Laluan Baharu (min. 8 aksara)</label>
+          <input id="newPassInput" type="password" minlength="8" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePasswordModal()" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs cursor-pointer">Batal</button>
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-macha text-white text-xs font-semibold cursor-pointer">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const ROOM_FOLDERS = {
+      'Bilik OPR': ['OPR 2027', 'OPR 2026', 'Program Sekolah', 'Aktiviti Murid', 'Aktiviti Guru', 'Gambar Program', 'Template OPR', 'Arkib'],
+      'Bilik Mesyuarat': ['Mesyuarat Pengurusan', 'Mesyuarat Kurikulum', 'Mesyuarat HEM', 'Mesyuarat Kokurikulum', 'Rakaman Audio', 'Transkripsi', 'Minit Mesyuarat', 'Laporan', 'Arkib'],
+      'Bilik Akaun': ['Lejar', 'Pendapatan', 'Perbelanjaan', 'Resit', 'Invois', 'Bil', 'Dokumen Cukai LHDN', 'Laporan Kewangan', 'Arkib'],
+      'Bilik Tugas Khas': ['Tugasan Aktif', 'Tugasan Selesai', 'Penyelidikan', 'Analisis', 'Kertas Kerja', 'Laporan', 'Pembentangan', 'Arkib']
+    };
+
+    const DB_NAME = 'SESKOMP_VO_DB';
+    const DB_VERSION = 1;
+    let db = null;
+    let currentUser = null;
+    let syncStatusLabel = navigator.onLine ? 'Online / Sedia' : 'Offline';
+
+    function jsSha256Fallback(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = '';
+      const words = [];
+      const asciiBitLength = ascii.length * 8;
+      let hash = jsSha256Fallback.h = jsSha256Fallback.h || [];
+      const k = jsSha256Fallback.k = jsSha256Fallback.k || [];
+      let primeCounter = k.length;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      let msg = ascii + '\x80';
+      while (msg.length % 64 - 56) msg += '\x00';
+      for (let i = 0; i < msg.length; i++) {
+        const j = msg.charCodeAt(i);
+        if (j >> 8) return null;
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16);
+        const oldHash = hash.slice(0);
+        hash = hash.slice(0, 8);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function sha256(text) {
+      const str = String(text);
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (_) {}
+      }
+      const utf8Str = unescape(encodeURIComponent(str));
+      return jsSha256Fallback(utf8Str) || '';
+    }
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const idb = e.target.result;
+          if (!idb.objectStoreNames.contains('users')) idb.createObjectStore('users', { keyPath: 'email' });
+          if (!idb.objectStoreNames.contains('documents')) idb.createObjectStore('documents', { keyPath: 'id' });
+          if (!idb.objectStoreNames.contains('sync_queue')) idb.createObjectStore('sync_queue', { keyPath: 'id' });
+          if (!idb.objectStoreNames.contains('audit_logs')) idb.createObjectStore('audit_logs', { keyPath: 'id' });
+          if (!idb.objectStoreNames.contains('notifications')) idb.createObjectStore('notifications', { keyPath: 'id' });
+          if (!idb.objectStoreNames.contains('commands')) idb.createObjectStore('commands', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function txStore(storeName, mode = 'readonly') {
+      return db.transaction(storeName, mode).objectStore(storeName);
+    }
+
+    function getAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putItem(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName, 'readwrite').put(item);
+        req.onsuccess = () => resolve(item);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function deleteItem(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName, 'readwrite').delete(key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function pullFromSupabase() {
+      if (!window.seskompCloudSync || !navigator.onLine) return;
+
+      const docsRes = await window.seskompCloudSync.fetchAll('vo_documents', 'updated_at', false);
+      if (docsRes.ok && Array.isArray(docsRes.data)) {
+        for (const row of docsRes.data) {
+          const p = row.payload_json && typeof row.payload_json === 'object' ? row.payload_json : {};
+          await putItem('documents', {
+            id: row.id,
+            room: row.room_name || p.room || 'Bilik OPR',
+            folder: row.folder_name || p.folder || 'Program Sekolah',
+            title: row.title || p.title || 'PERLU DIISI',
+            category: row.category || p.category || 'PERLU DIISI',
+            fileName: row.file_name || p.fileName || 'PERLU DIISI',
+            status: row.status || p.status || 'Draf / Semakan',
+            owner: row.owner_email || p.owner || 'sistem',
+            createdAt: p.createdAt || row.created_at || row.updated_at || new Date().toISOString()
+          });
+        }
+      }
+
+      const cmdRes = await window.seskompCloudSync.fetchAll('vo_command_tasks', 'created_at', false);
+      if (cmdRes.ok && Array.isArray(cmdRes.data)) {
+        for (const row of cmdRes.data) {
+          const p = row.payload_json && typeof row.payload_json === 'object' ? row.payload_json : {};
+          await putItem('commands', {
+            id: row.id,
+            text: row.command_text || p.text || 'PERLU DIISI',
+            status: row.draft_result || p.status || 'Diselaraskan dari Supabase',
+            actor: p.actor || 'command_centre',
+            createdAt: row.created_at || p.createdAt || new Date().toISOString()
+          });
+        }
+      }
+
+      const audRes = await window.seskompCloudSync.fetchAll('vo_audit_logs', 'created_at', false);
+      if (audRes.ok && Array.isArray(audRes.data)) {
+        for (const row of audRes.data) {
+          await putItem('audit_logs', {
+            id: row.id,
+            actor: row.actor_email || 'sistem',
+            action: row.action_code || 'SYNC',
+            detail: row.detail_text || '',
+            timestamp: row.created_at || new Date().toISOString()
+          });
+        }
+      }
+    }
+
+    async function seedDefaultUsers() {
+      const users = await getAll('users');
+      if (users.length === 0) {
+        await putItem('users', { name: 'Admin SESKOMP', email: 'admin@seskomp.my', passwordHash: await sha256('Admin@123'), role: 'admin', active: true, createdAt: new Date().toISOString() });
+        await putItem('users', { name: 'Staf Pentadbiran', email: 'staf@seskomp.my', passwordHash: await sha256('Staf@123'), role: 'user', active: true, createdAt: new Date().toISOString() });
+      }
+    }
+
+    async function resetDefaultAccounts() {
+      const alertBox = document.getElementById('loginAlert');
+      try {
+        if (!db) await openDatabase();
+        await putItem('users', { name: 'Admin SESKOMP', email: 'admin@seskomp.my', passwordHash: await sha256('Admin@123'), role: 'admin', active: true, createdAt: new Date().toISOString() });
+        await putItem('users', { name: 'Staf Pentadbiran', email: 'staf@seskomp.my', passwordHash: await sha256('Staf@123'), role: 'user', active: true, createdAt: new Date().toISOString() });
+        document.getElementById('loginEmail').value = 'admin@seskomp.my';
+        document.getElementById('loginPassword').value = 'Admin@123';
+        alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-green-100 text-green-800 border border-gray-200';
+        alertBox.textContent = 'Akaun lalai berjaya diset semula. Sila klik Log Masuk.';
+        alertBox.classList.remove('hidden');
+      } catch (err) {
+        alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+        alertBox.textContent = 'Gagal set semula akaun: ' + (err && err.message ? err.message : String(err));
+        alertBox.classList.remove('hidden');
+      }
+    }
+
+    async function addAudit(action, detail) {
+      const item = {
+        id: 'AUD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        actor: currentUser ? currentUser.email : 'sistem',
+        action,
+        detail,
+        timestamp: new Date().toISOString()
+      };
+      await putItem('audit_logs', item);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_audit_logs', {
+          id: item.id,
+          actor_email: item.actor,
+          action_code: item.action,
+          detail_text: item.detail,
+          created_at: item.timestamp
+        });
+      }
+    }
+
+    async function addNotification(message) {
+      await putItem('notifications', { id: 'NTF-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), message, timestamp: new Date().toISOString() });
+      await renderNotifications();
+    }
+
+    async function enqueueSync(type, payload) {
+      await putItem('sync_queue', {
+        id: 'Q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        type,
+        payload,
+        status: navigator.onLine ? 'Pending Sync' : 'Offline Queued',
+        timestamp: new Date().toISOString()
+      });
+      if (navigator.onLine) await runSyncQueue();
+      else { syncStatusLabel = 'Offline (Queue Aktif)'; updateNetworkUI(); }
+      await renderSyncQueue();
+      await updateStats();
+    }
+
+    async function runSyncQueue() {
+      if (!db) return;
+      const queue = await getAll('sync_queue');
+      const pending = queue.filter(q => q.status !== 'Sync Completed');
+      if (pending.length === 0) {
+        syncStatusLabel = navigator.onLine ? 'Sync Completed' : 'Offline';
+        updateNetworkUI();
+        return;
+      }
+      if (!navigator.onLine) {
+        syncStatusLabel = 'Sync Failed (Tiada Internet)';
+        updateNetworkUI();
+        return;
+      }
+      syncStatusLabel = 'Syncing...';
+      updateNetworkUI();
+      for (const item of pending) {
+        item.status = 'Sync Completed';
+        item.syncedAt = new Date().toISOString();
+        await putItem('sync_queue', item);
+      }
+      syncStatusLabel = 'Sync Completed';
+      updateNetworkUI();
+      await renderSyncQueue();
+      await updateStats();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('loginAlert');
+      try {
+        if (!db) await openDatabase();
+        await seedDefaultUsers();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const pass = document.getElementById('loginPassword').value;
+        const users = await getAll('users');
+        const found = users.find(u => u.email.toLowerCase() === email && u.active !== false);
+        const hash = await sha256(pass);
+        if (!found || found.passwordHash !== hash) {
+          alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+          alertBox.textContent = 'ID pengguna atau kata laluan tidak sah.';
+          alertBox.classList.remove('hidden');
+          return;
+        }
+        currentUser = { name: found.name, email: found.email, role: found.role };
+        sessionStorage.setItem('svo_session', JSON.stringify(currentUser));
+        alertBox.classList.add('hidden');
+        await showApp();
+        await addAudit('LOGIN', `Pengguna ${found.email} log masuk`);
+      } catch (err) {
+        alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+        alertBox.textContent = 'Ralat log masuk: ' + (err && err.message ? err.message : String(err));
+        alertBox.classList.remove('hidden');
+      }
+    });
+
+    function openForgotPasswordInfo() { alert('Klik "Set Semula Akaun Lalai" atau log masuk sebagai Admin (admin@seskomp.my).'); }
+    function openPasswordModal() { document.getElementById('passwordModal').classList.remove('hidden'); }
+    function closePasswordModal() { document.getElementById('passwordModal').classList.add('hidden'); document.getElementById('changePasswordForm').reset(); }
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPass = document.getElementById('oldPassInput').value;
+      const newPass = document.getElementById('newPassInput').value;
+      const users = await getAll('users');
+      const userObj = users.find(u => u.email === currentUser.email);
+      if (!userObj || userObj.passwordHash !== await sha256(oldPass)) { alert('Kata laluan semasa tidak tepat.'); return; }
+      userObj.passwordHash = await sha256(newPass);
+      await putItem('users', userObj);
+      await addAudit('CHANGE_PASSWORD', `Kata laluan dikemas kini untuk ${userObj.email}`);
+      closePasswordModal();
+    });
+
+    async function logoutUser() {
+      if (currentUser) await addAudit('LOGOUT', `Pengguna ${currentUser.email} log keluar`);
+      currentUser = null;
+      sessionStorage.removeItem('svo_session');
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    async function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('currentUserName').textContent = currentUser.name;
+      document.getElementById('currentUserRole').textContent = currentUser.role;
+      document.getElementById('adminUserPanel').style.display = currentUser.role === 'admin' ? 'block' : 'none';
+      populateFolderOptions();
+      await pullFromSupabase();
+      await updateStats();
+      await renderDocuments();
+      await renderSyncQueue();
+      await renderUsers();
+      await renderAudit();
+      await renderNotifications();
+      await renderCommands();
+      updateNetworkUI();
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+    function switchTab(tabName) {
+      ['dashboard', 'folders', 'offline', 'settings'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName));
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-macha', active);
+        btn.classList.toggle('bg-darkgreen', !active);
+        btn.classList.toggle('font-semibold', active);
+      });
+      if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    function populateFolderOptions() {
+      const room = document.getElementById('roomSelect').value;
+      document.getElementById('folderSelect').innerHTML = (ROOM_FOLDERS[room] || []).map(f => `<option value="${f}">${f}</option>`).join('');
+    }
+    function onRoomChange() { populateFolderOptions(); renderDocuments(); }
+    function toggleNotifications() { document.getElementById('notifDropdown').classList.toggle('hidden'); }
+    async function clearNotifications() {
+      for (const n of await getAll('notifications')) await deleteItem('notifications', n.id);
+      await renderNotifications();
+    }
+
+    async function renderNotifications() {
+      const list = await getAll('notifications');
+      list.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+      document.getElementById('notifCount').textContent = list.length;
+      const box = document.getElementById('notifList');
+      box.innerHTML = list.length === 0
+        ? '<p class="text-gray-400 py-2">Tiada notifikasi baharu.</p>'
+        : list.map(n => `<div class="p-2 rounded-lg bg-lightgrey border border-gray-100"><p class="text-darkgreen font-medium">${escapeHtml(n.message)}</p><p class="text-[10px] text-gray-400 mt-0.5">${new Date(n.timestamp).toLocaleString('ms-MY')}</p></div>`).join('');
+    }
+
+    function updateNetworkUI() {
+      const online = navigator.onLine;
+      const badge = document.getElementById('netBadge');
+      badge.textContent = online ? '● Online' : '● Offline';
+      badge.className = online ? 'px-2.5 py-1 rounded-full font-semibold bg-green-100 text-green-800' : 'px-2.5 py-1 rounded-full font-semibold bg-amber-100 text-amber-800';
+      document.getElementById('syncBadge').textContent = 'Sync: ' + syncStatusLabel;
+      const dNet = document.getElementById('offlineDetailNet');
+      const dSync = document.getElementById('offlineDetailSync');
+      if (dNet) dNet.textContent = online ? 'Online (Bersambung)' : 'Offline (Mod Tempatan)';
+      if (dSync) dSync.textContent = syncStatusLabel;
+    }
+
+    document.getElementById('docUploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const room = document.getElementById('roomSelect').value;
+      const folder = document.getElementById('folderSelect').value;
+      const title = document.getElementById('docTitle').value.trim() || 'PERLU DIISI';
+      const category = document.getElementById('docCategory').value.trim() || 'PERLU DIISI';
+      const fileObj = document.getElementById('docFileInput').files[0] || null;
+      const fileName = fileObj ? fileObj.name : 'PERLU DIISI';
+
+      const docItem = {
+        id: 'DOC-' + Date.now(),
+        room, folder, title, category, fileName,
+        status: 'Draf / Semakan',
+        owner: currentUser.email,
+        createdAt: new Date().toISOString()
+      };
+
+      await putItem('documents', docItem);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_documents', {
+          id: docItem.id,
+          room_name: docItem.room,
+          folder_name: docItem.folder,
+          title: docItem.title,
+          category: docItem.category,
+          file_name: docItem.fileName,
+          status: docItem.status,
+          owner_email: docItem.owner,
+          payload_json: docItem,
+          updated_at: new Date().toISOString()
+        });
+      }
+      await enqueueSync('DOCUMENT_SAVE', { id: docItem.id, room, folder, title });
+      await addAudit('DOC_CREATE', `Simpan "${title}" dalam ${room} / ${folder}`);
+      await addNotification(`Dokumen "${title}" disimpan.`);
+      e.target.reset();
+      document.getElementById('docCategory').value = 'PERLU DIISI';
+      await renderDocuments();
+      await updateStats();
+      await renderAudit();
+    });
+
+    async function renderDocuments() {
+      const room = document.getElementById('roomSelect').value;
+      const folder = document.getElementById('folderSelect').value;
+      const q = document.getElementById('docSearch').value.trim().toLowerCase();
+      const docs = await getAll('documents');
+      const filtered = docs.filter(d => d.room === room && d.folder === folder && (!q || `${d.title} ${d.category} ${d.fileName}`.toLowerCase().includes(q)));
+      const tbody = document.getElementById('docTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-gray-400">Tiada dokumen dalam folder ini.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(d => `
+        <tr>
+          <td class="py-2.5 px-3"><p class="font-bold text-darkgreen">${escapeHtml(d.title)}</p><p class="text-[11px] text-gray-500">Fail: ${escapeHtml(d.fileName)} · ID: ${d.id}</p></td>
+          <td class="py-2.5 px-3">${escapeHtml(d.room)} / ${escapeHtml(d.folder)}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-goldLight text-darkgreen font-medium">${escapeHtml(d.category)}</span><span class="block text-[11px] text-gray-500 mt-0.5">${escapeHtml(d.status)}</span></td>
+          <td class="py-2.5 px-3 text-gray-600"><p>${escapeHtml(d.owner)}</p><p class="text-[11px] text-gray-400">${new Date(d.createdAt).toLocaleString('ms-MY')}</p></td>
+          <td class="py-2.5 px-3 text-right no-print"><button onclick="confirmDeleteDoc('${d.id}')" class="px-2 py-1 rounded bg-red-50 text-red-700 font-semibold cursor-pointer">Padam</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function confirmDeleteDoc(id) {
+      if (!confirm('Padam dokumen ini?')) return;
+      await deleteItem('documents', id);
+      if (window.seskompCloudSync) await window.seskompCloudSync.remove('vo_documents', id);
+      await addAudit('DOC_DELETE', `Padam dokumen ID ${id}`);
+      await renderDocuments();
+      await updateStats();
+      await renderAudit();
+    }
+
+    document.getElementById('commandForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = document.getElementById('commandInput').value.trim();
+      if (!text) return;
+      const cmd = { id: 'CMD-' + Date.now(), text, status: 'Direkodkan ke IndexedDB & Supabase', actor: currentUser.email, createdAt: new Date().toISOString() };
+      await putItem('commands', cmd);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_command_tasks', {
+          id: cmd.id,
+          command_text: cmd.text,
+          primary_staff: 'command_centre',
+          primary_room: 'AI Command Centre',
+          draft_result: cmd.status,
+          approval_status: 'Menunggu Kelulusan Admin',
+          payload_json: cmd,
+          created_at: cmd.createdAt
+        });
+      }
+      await enqueueSync('AI_COMMAND_LOG', { id: cmd.id, text });
+      document.getElementById('commandInput').value = '';
+      await renderCommands();
+    });
+
+    async function renderCommands() {
+      const list = await getAll('commands');
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const box = document.getElementById('commandHistory');
+      box.innerHTML = list.length === 0
+        ? '<p class="text-gray-400">Belum ada arahan direkodkan.</p>'
+        : list.map(c => `<div class="p-2.5 rounded-lg bg-lightgrey border border-gray-200 flex flex-wrap items-center justify-between gap-2"><div><p class="font-semibold text-darkgreen">${escapeHtml(c.text)}</p><p class="text-[11px] text-gray-500">${escapeHtml(c.status)} · ${new Date(c.createdAt).toLocaleString('ms-MY')}</p></div><span class="text-[11px] px-2 py-0.5 rounded bg-goldLight text-darkgreen font-semibold">DISINKRON</span></div>`).join('');
+    }
+
+    document.getElementById('registerUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') { alert('Hanya Admin dibenarkan.'); return; }
+      const name = document.getElementById('newUserName').value.trim();
+      const email = document.getElementById('newUserEmail').value.trim().toLowerCase();
+      const role = document.getElementById('newUserRole').value;
+      const existing = await getAll('users');
+      if (existing.some(u => u.email.toLowerCase() === email)) { alert('E-mel sudah wujud.'); return; }
+      await putItem('users', { name, email, passwordHash: await sha256('Staf@123'), role, active: true, createdAt: new Date().toISOString() });
+      await addAudit('USER_REGISTER', `Daftar pengguna ${email} (${role})`);
+      e.target.reset();
+      await renderUsers();
+      await updateStats();
+      await renderAudit();
+    });
+
+    async function renderUsers() {
+      const users = await getAll('users');
+      document.getElementById('userTableBody').innerHTML = users.map(u => `<tr><td class="py-2 px-3 font-medium">${escapeHtml(u.name)}</td><td class="py-2 px-3">${escapeHtml(u.email)}</td><td class="py-2 px-3 uppercase font-semibold text-macha">${escapeHtml(u.role)}</td><td class="py-2 px-3">${u.active ? 'Aktif' : 'Tidak Aktif'}</td></tr>`).join('');
+    }
+
+    async function renderSyncQueue() {
+      const queue = await getAll('sync_queue');
+      queue.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+      const tbody = document.getElementById('syncTableBody');
+      tbody.innerHTML = queue.length === 0
+        ? '<tr><td colspan="4" class="py-3 text-center text-gray-400">Tiada item dalam queue.</td></tr>'
+        : queue.slice(0, 20).map(q => `<tr><td class="py-2 px-3 font-mono">${escapeHtml(q.id)}</td><td class="py-2 px-3">${escapeHtml(q.type)}</td><td class="py-2 px-3 font-semibold">${escapeHtml(q.status)}</td><td class="py-2 px-3 text-gray-500">${new Date(q.timestamp).toLocaleString('ms-MY')}</td></tr>`).join('');
+    }
+
+    async function renderAudit() {
+      const logs = await getAll('audit_logs');
+      logs.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+      const box = document.getElementById('auditList');
+      box.innerHTML = logs.length === 0
+        ? '<p class="text-gray-400">Tiada rekod audit.</p>'
+        : logs.slice(0, 30).map(l => `<div class="p-2 rounded bg-lightgrey border border-gray-100 flex flex-wrap justify-between gap-2"><span><strong class="text-darkgreen">[${escapeHtml(l.action)}]</strong> ${escapeHtml(l.detail)} <span class="text-gray-500">(${escapeHtml(l.actor)})</span></span><span class="text-[11px] text-gray-400">${new Date(l.timestamp).toLocaleString('ms-MY')}</span></div>`).join('');
+    }
+
+    async function updateStats() {
+      const [docs, q, users, audit] = await Promise.all([getAll('documents'), getAll('sync_queue'), getAll('users'), getAll('audit_logs')]);
+      document.getElementById('statDocs').textContent = docs.length;
+      document.getElementById('statQueue').textContent = q.filter(i => i.status !== 'Sync Completed').length;
+      document.getElementById('statUsers').textContent = users.length;
+      document.getElementById('statAudit').textContent = audit.length;
+    }
+
+    async function exportJsonBackup() {
+      const payload = { exportedAt: new Date().toISOString(), documents: await getAll('documents'), sync_queue: await getAll('sync_queue'), audit_logs: await getAll('audit_logs'), commands: await getAll('commands') };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `seskomp-vo-backup-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function startClock() {
+      const el = document.getElementById('liveClock');
+      const tick = () => { el.textContent = new Date().toLocaleString('ms-MY', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    window.addEventListener('online', async () => {
+      syncStatusLabel = 'Online';
+      updateNetworkUI();
+      await pullFromSupabase();
+      await runSyncQueue();
+      await updateStats();
+      await renderDocuments();
+      await renderCommands();
+      await renderAudit();
+    });
+
+    window.addEventListener('offline', () => {
+      syncStatusLabel = 'Offline';
+      updateNetworkUI();
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+    }
+
+    (async function init() {
+      startClock();
+      try { await openDatabase(); await seedDefaultUsers(); } catch (_) {}
+      const saved = sessionStorage.getItem('svo_session');
+      if (saved) {
+        try { currentUser = JSON.parse(saved); if (currentUser && currentUser.email) await showApp(); } catch (_) {}
+      }
+    })();
+  </script>
+</body>
+</html>

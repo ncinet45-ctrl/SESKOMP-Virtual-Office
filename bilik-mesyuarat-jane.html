@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilik Mesyuarat — Jane (SESKOMP VIRTUAL OFFICE)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6B8E23" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/seskomp-supabase.js"></script>
+  <style>
+    :root { --macha:#6B8E23; --darkgreen:#1E3F20; --gold:#C5A059; --gold-light:#FBF6EA; --lightgrey:#F4F6F4; --white:#FFFFFF; --border:#E5E7EB; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--lightgrey); color: var(--darkgreen); font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: 1fr; }
+    @media (min-width: 1024px) { .grid-main { grid-template-columns: 1fr 2fr; } }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; }
+    .header-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; position: sticky; top: 0; z-index: 20; }
+    .banner { background: var(--darkgreen); color: var(--white); border-radius: 1rem; padding: 1.25rem; border-bottom: 4px solid var(--gold); }
+    .badge-gold { background: var(--gold-light); color: var(--darkgreen); border: 1px solid rgba(197,160,89,0.5); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .btn { border: none; border-radius: 0.6rem; padding: 0.55rem 0.9rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-block; }
+    .btn-macha { background: var(--macha); color: var(--white); }
+    .btn-macha:hover { background: var(--darkgreen); }
+    .btn-dark { background: var(--darkgreen); color: var(--white); }
+    .btn-light { background: var(--white); color: var(--darkgreen); border: 1px solid #D1D5DB; }
+    .btn-danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, textarea { width: 100%; border: 1px solid #D1D5DB; border-radius: 0.55rem; padding: 0.5rem 0.65rem; font-size: 0.85rem; font-family: inherit; color: var(--darkgreen); background: var(--white); }
+    .a4-doc { background: var(--white); border: 1px solid #D1D5DB; border-radius: 0.75rem; padding: 1.5rem; }
+    .record-item { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem; background: var(--white); }
+    .muted { color: #6B7280; font-size: 0.75rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .flex-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    @media print { .no-print { display: none !important; } body { background: var(--white); } .a4-doc { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <header class="header-bar no-print">
+    <div class="container flex-between">
+      <div class="flex-gap">
+        <a href="/index.html" class="btn btn-light">← Dashboard Utama</a>
+        <div>
+          <strong style="font-size:0.95rem;">Bilik Mesyuarat — Jane</strong>
+          <div class="muted">Rakaman Audio, Transkripsi & Minit Mesyuarat (Supabase Sync)</div>
+        </div>
+      </div>
+      <div class="flex-gap">
+        <button onclick="pullMeetingsFromSupabase()" class="btn btn-light">Tarik Data Awan</button>
+        <button onclick="saveMeetingRecord()" class="btn btn-macha">Simpan Minit</button>
+        <button onclick="window.print()" class="btn btn-dark">Cetak Minit</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid" style="gap:1.25rem;">
+    <section class="banner flex-between no-print">
+      <div>
+        <span class="badge-gold">PEGAWAI AI: JANE · SUPABASE SYNC AKTIF</span>
+        <h1 style="margin:0.4rem 0 0.2rem; font-size:1.3rem;">Bilik Mesyuarat & Pencatatan Minit</h1>
+        <p style="margin:0; font-size:0.82rem; color:#E5E7EB;">Bahagian yang belum lengkap ditandakan automatik sebagai <strong>PERLU DIISI</strong>.</p>
+      </div>
+      <div class="flex-gap">
+        <button id="btnStartRec" onclick="startRecording()" class="btn btn-macha">● Mula Rakam</button>
+        <button id="btnStopRec" onclick="stopRecording()" class="btn btn-light" disabled>■ Henti Rakam</button>
+      </div>
+    </section>
+
+    <div class="grid grid-main" style="gap:1.25rem; align-items:start;">
+      <section class="card grid no-print" style="gap:0.8rem;">
+        <h2 style="margin:0; font-size:1rem;">Butiran Mesyuarat & Transkripsi</h2>
+        <div><label>Folder Simpanan</label><select id="mtgFolder"><option>Mesyuarat Pengurusan</option><option>Mesyuarat Kurikulum</option><option>Mesyuarat HEM</option><option>Mesyuarat Kokurikulum</option><option>Rakaman Audio</option><option>Transkripsi</option><option selected>Minit Mesyuarat</option><option>Laporan</option><option>Arkib</option></select></div>
+        <div><label>Tajuk Mesyuarat</label><input id="mtgTitle" type="text" oninput="syncMinutePreview()" placeholder="PERLU DIISI" /></div>
+        <div class="grid grid-cols-2" style="gap:0.6rem;">
+          <div><label>Tarikh</label><input id="mtgDate" type="date" oninput="syncMinutePreview()" /></div>
+          <div><label>Masa</label><input id="mtgTime" type="text" oninput="syncMinutePreview()" placeholder="PERLU DIISI" /></div>
+        </div>
+        <div><label>Tempat</label><input id="mtgVenue" type="text" oninput="syncMinutePreview()" placeholder="PERLU DIISI" /></div>
+        <div><label>Pengerusi / Pencatat</label><input id="mtgChair" type="text" oninput="syncMinutePreview()" placeholder="PERLU DIISI" /></div>
+        <div><label>Kehadiran / Turut Hadir</label><textarea id="mtgAttendance" rows="2" oninput="syncMinutePreview()" placeholder="PERLU DIISI"></textarea></div>
+        <div>
+          <label>Audio Mesyuarat</label>
+          <input id="mtgAudioFile" type="file" accept="audio/*" onchange="handleAudioFile(event)" />
+          <div id="recTimer" class="muted" style="margin-top:0.25rem;">Durasi rakaman: 00:00</div>
+          <audio id="mtgAudioPlayer" controls style="width:100%; margin-top:0.4rem;"></audio>
+        </div>
+        <div>
+          <div class="flex-between" style="margin-bottom:0.25rem;">
+            <label style="margin:0;">Transkripsi / Catatan Perbincangan</label>
+            <button type="button" onclick="generateMinutesFromTranscript()" class="btn btn-light" style="padding:0.25rem 0.6rem;">Jana Minit Berstruktur</button>
+          </div>
+          <textarea id="mtgTranscript" rows="5" oninput="syncMinutePreview()" placeholder="PERLU DIISI"></textarea>
+        </div>
+        <div><label>Keputusan & Tindakan Susulan</label><textarea id="mtgActions" rows="3" oninput="syncMinutePreview()" placeholder="PERLU DIISI"></textarea></div>
+        <div class="flex-gap">
+          <button onclick="saveMeetingRecord()" class="btn btn-macha">Simpan Rekod</button>
+          <button onclick="resetMeetingForm()" class="btn btn-light">Minit Baharu</button>
+        </div>
+        <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:0.25rem 0;" />
+        <div>
+          <h3 style="margin:0 0 0.5rem; font-size:0.9rem;">Rekod Minit Tersimpan</h3>
+          <div id="mtgSavedList" class="grid" style="gap:0.5rem;"></div>
+        </div>
+      </section>
+
+      <section class="a4-doc grid" style="gap:0.95rem;">
+        <div class="flex-between" style="border-bottom:2px solid var(--darkgreen); padding-bottom:0.75rem;">
+          <div>
+            <div class="muted" style="font-weight:700; color:var(--macha);">DOKUMEN RASMI · SESKOMP VIRTUAL OFFICE</div>
+            <h2 style="margin:0.2rem 0 0; font-size:1.25rem;">MINIT MESYUARAT RASMI</h2>
+          </div>
+          <span class="badge-gold" id="minFolderBadge">Minit Mesyuarat</span>
+        </div>
+        <div class="grid md-cols-2" style="gap:0.7rem; background:var(--lightgrey); padding:0.9rem; border-radius:0.75rem; font-size:0.85rem;">
+          <div style="grid-column:1 / -1;"><strong>Tajuk:</strong> <span id="minTitle">PERLU DIISI</span></div>
+          <div><strong>Tarikh & Masa:</strong> <span id="minDateTime">PERLU DIISI</span></div>
+          <div><strong>Tempat:</strong> <span id="minVenue">PERLU DIISI</span></div>
+          <div style="grid-column:1 / -1;"><strong>Pengerusi / Pencatat:</strong> <span id="minChair">PERLU DIISI</span></div>
+          <div style="grid-column:1 / -1;"><strong>Kehadiran:</strong> <span id="minAttendance">PERLU DIISI</span></div>
+        </div>
+        <div><h3 style="margin:0 0 0.3rem; font-size:0.92rem;">1. Transkripsi / Catatan Perbincangan</h3><p id="minTranscript" style="margin:0; font-size:0.85rem; white-space:pre-line;">PERLU DIISI</p></div>
+        <div><h3 style="margin:0 0 0.3rem; font-size:0.92rem;">2. Keputusan & Tindakan Susulan</h3><p id="minActions" style="margin:0; font-size:0.85rem; white-space:pre-line;">PERLU DIISI</p></div>
+        <div style="border-top:1px solid var(--border); padding-top:0.75rem; font-size:0.75rem; color:#6B7280;">SESKOMP Virtual Office dibangunkan oleh Ustaz Nasarudin bin Musa, PK Pentadbiran SK Serting Hilir Kompleks.</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const DB_NAME = 'SESKOMP_MEETING_DB', DB_VERSION = 1;
+    let db = null, currentMeetingId = null, mediaRecorder = null, audioChunks = [], recInterval = null, recSeconds = 0, hasAudioFlag = false;
+    const valOrTodo = (v) => { const s = (v || '').trim(); return s ? s : 'PERLU DIISI'; };
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function openDb() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => { const d = e.target.result; if (!d.objectStoreNames.contains('meetings')) d.createObjectStore('meetings', { keyPath: 'id' }); };
+        req.onsuccess = (e) => { db = e.target.result; res(db); };
+        req.onerror = (e) => rej(e.target.error);
+      });
+    }
+    const getAllMtg = () => new Promise((res, rej) => { const r = db.transaction('meetings', 'readonly').objectStore('meetings').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+    const putMtg = (rec) => new Promise((res, rej) => { const r = db.transaction('meetings', 'readwrite').objectStore('meetings').put(rec); r.onsuccess = () => res(rec); r.onerror = () => rej(r.error); });
+    const delMtg = (id) => new Promise((res, rej) => { const r = db.transaction('meetings', 'readwrite').objectStore('meetings').delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+
+    async function startRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('Pelayar tidak menyokong rakaman mikrofon.'); return; }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = []; recSeconds = 0;
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        document.getElementById('mtgAudioPlayer').src = URL.createObjectURL(blob);
+        hasAudioFlag = true;
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      document.getElementById('btnStartRec').disabled = true;
+      document.getElementById('btnStopRec').disabled = false;
+      recInterval = setInterval(() => {
+        recSeconds++;
+        const mm = String(Math.floor(recSeconds / 60)).padStart(2, '0'), ss = String(recSeconds % 60).padStart(2, '0');
+        document.getElementById('recTimer').textContent = `Durasi rakaman: ${mm}:${ss}`;
+      }, 1000);
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      clearInterval(recInterval);
+      document.getElementById('btnStartRec').disabled = false;
+      document.getElementById('btnStopRec').disabled = true;
+    }
+
+    function handleAudioFile(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('mtgAudioPlayer').src = URL.createObjectURL(f);
+      hasAudioFlag = true;
+    }
+
+    function generateMinutesFromTranscript() {
+      const raw = (document.getElementById('mtgTranscript').value || '').trim();
+      if (!raw) { document.getElementById('mtgTranscript').value = 'PERLU DIISI'; syncMinutePreview(); return; }
+      const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const actions = lines.filter(l => /tindakan|keputusan|perlu|akan|hantar|semak|laksana/i.test(l));
+      document.getElementById('mtgActions').value = actions.length > 0 ? actions.map((a, i) => `${i + 1}. ${a}`).join('\n') : 'PERLU DIISI: Semak dan tetapkan tindakan susulan.';
+      syncMinutePreview();
+    }
+
+    function collectMeetingData() {
+      return {
+        folder: document.getElementById('mtgFolder').value,
+        title: valOrTodo(document.getElementById('mtgTitle').value),
+        date: document.getElementById('mtgDate').value || 'PERLU DIISI',
+        time: valOrTodo(document.getElementById('mtgTime').value),
+        venue: valOrTodo(document.getElementById('mtgVenue').value),
+        chair: valOrTodo(document.getElementById('mtgChair').value),
+        attendance: valOrTodo(document.getElementById('mtgAttendance').value),
+        transcript: valOrTodo(document.getElementById('mtgTranscript').value),
+        actions: valOrTodo(document.getElementById('mtgActions').value)
+      };
+    }
+
+    function syncMinutePreview() {
+      const d = collectMeetingData();
+      document.getElementById('minFolderBadge').textContent = d.folder;
+      document.getElementById('minTitle').textContent = d.title;
+      document.getElementById('minDateTime').textContent = `${d.date} · ${d.time}`;
+      document.getElementById('minVenue').textContent = d.venue;
+      document.getElementById('minChair').textContent = d.chair;
+      document.getElementById('minAttendance').textContent = d.attendance;
+      document.getElementById('minTranscript').textContent = d.transcript;
+      document.getElementById('minActions').textContent = d.actions;
+    }
+
+    async function saveMeetingRecord() {
+      const d = collectMeetingData();
+      const rec = { id: currentMeetingId || ('MTG-' + Date.now()), folder: d.folder, meetingData: d, transcript: d.transcript, hasAudio: hasAudioFlag, updatedAt: new Date().toISOString() };
+      currentMeetingId = rec.id;
+      await putMtg(rec);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_meeting_records', {
+          id: rec.id, folder_name: rec.folder, meeting_json: d, transcript_text: rec.transcript, has_audio: rec.hasAudio, updated_at: rec.updatedAt
+        });
+      }
+      await renderMeetingList();
+      alert('Minit mesyuarat disimpan ke IndexedDB & Supabase.');
+    }
+
+    async function pullMeetingsFromSupabase() {
+      if (!window.seskompCloudSync || !navigator.onLine) return;
+      const res = await window.seskompCloudSync.fetchAll('vo_meeting_records', 'updated_at', false);
+      if (res.ok && Array.isArray(res.data)) {
+        for (const r of res.data) {
+          await putMtg({ id: r.id, folder: r.folder_name || 'Minit Mesyuarat', meetingData: r.meeting_json || {}, transcript: r.transcript_text || 'PERLU DIISI', hasAudio: Boolean(r.has_audio), updatedAt: r.updated_at || new Date().toISOString() });
+        }
+        await renderMeetingList();
+      }
+    }
+
+    async function renderMeetingList() {
+      const list = await getAllMtg();
+      list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const box = document.getElementById('mtgSavedList');
+      if (list.length === 0) { box.innerHTML = '<p class="muted">Belum ada minit mesyuarat.</p>'; return; }
+      box.innerHTML = list.map(item => `
+        <div class="record-item">
+          <div class="flex-between"><strong style="font-size:0.82rem;">${esc(item.meetingData.title || 'PERLU DIISI')}</strong><span class="badge-gold">${esc(item.folder)}</span></div>
+          <div class="muted" style="margin-top:0.2rem;">${esc(item.meetingData.date || '')} · ${esc(item.id)}</div>
+          <div class="flex-gap" style="margin-top:0.45rem;">
+            <button onclick="loadMeetingRecord('${item.id}')" class="btn btn-light" style="padding:0.25rem 0.6rem;">Buka</button>
+            <button onclick="deleteMeetingRecord('${item.id}')" class="btn btn-danger" style="padding:0.25rem 0.6rem;">Padam</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadMeetingRecord(id) {
+      const list = await getAllMtg();
+      const f = list.find(x => x.id === id);
+      if (!f) return;
+      currentMeetingId = f.id;
+      hasAudioFlag = Boolean(f.hasAudio);
+      const d = f.meetingData || {};
+      document.getElementById('mtgFolder').value = f.folder || 'Minit Mesyuarat';
+      document.getElementById('mtgTitle').value = d.title === 'PERLU DIISI' ? '' : (d.title || '');
+      document.getElementById('mtgDate').value = d.date && d.date !== 'PERLU DIISI' ? d.date : '';
+      document.getElementById('mtgTime').value = d.time === 'PERLU DIISI' ? '' : (d.time || '');
+      document.getElementById('mtgVenue').value = d.venue === 'PERLU DIISI' ? '' : (d.venue || '');
+      document.getElementById('mtgChair').value = d.chair === 'PERLU DIISI' ? '' : (d.chair || '');
+      document.getElementById('mtgAttendance').value = d.attendance === 'PERLU DIISI' ? '' : (d.attendance || '');
+      document.getElementById('mtgTranscript').value = d.transcript === 'PERLU DIISI' ? '' : (d.transcript || '');
+      document.getElementById('mtgActions').value = d.actions === 'PERLU DIISI' ? '' : (d.actions || '');
+      syncMinutePreview();
+    }
+
+    async function deleteMeetingRecord(id) {
+      if (!confirm('Padam rekod minit ini?')) return;
+      await delMtg(id);
+      if (window.seskompCloudSync) await window.seskompCloudSync.remove('vo_meeting_records', id);
+      if (currentMeetingId === id) resetMeetingForm();
+      await renderMeetingList();
+    }
+
+    function resetMeetingForm() {
+      currentMeetingId = null; hasAudioFlag = false;
+      ['mtgTitle','mtgDate','mtgTime','mtgVenue','mtgChair','mtgAttendance','mtgTranscript','mtgActions'].forEach(id => { document.getElementById(id).value = ''; });
+      syncMinutePreview();
+    }
+
+    (async function init() { await openDb(); await pullMeetingsFromSupabase(); await renderMeetingList(); syncMinutePreview(); })();
+  </script>
+</body>
+</html>

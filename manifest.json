@@ -1,0 +1,58 @@
+{
+  "name": "SESKOMP VIRTUAL OFFICE",
+  "short_name": "SESKOMP VO",
+  "description": "Pejabat Maya Berasaskan AI — SESKOMP Virtual Office dibangunkan oleh Ustaz Nasarudin bin Musa, PK Pentadbiran SK Serting Hilir Kompleks.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#6B8E23",
+  "lang": "ms-MY",
+  "categories": [
+    "productivity",
+    "business",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bilik OPR (Suria)",
+      "short_name": "Bilik OPR",
+      "url": "/bilik-opr-suria.html"
+    },
+    {
+      "name": "Bilik Mesyuarat (Jane)",
+      "short_name": "Mesyuarat",
+      "url": "/bilik-mesyuarat-jane.html"
+    },
+    {
+      "name": "Bilik Akaun (Sofie)",
+      "short_name": "Bilik Akaun",
+      "url": "/bilik-akaun-sofie.html"
+    },
+    {
+      "name": "Bilik Tugas Khas (Maya)",
+      "short_name": "Tugas Khas",
+      "url": "/bilik-tugas-khas-maya.html"
+    },
+    {
+      "name": "AI Command Centre",
+      "short_name": "AI Centre",
+      "url": "/ai-command-centre.html"
+    }
+  ]
+}

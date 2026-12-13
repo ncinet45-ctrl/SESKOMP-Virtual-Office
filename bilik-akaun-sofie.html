@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilik Akaun — Sofie (SESKOMP VIRTUAL OFFICE)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6B8E23" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/seskomp-supabase.js"></script>
+  <style>
+    :root { --macha:#6B8E23; --darkgreen:#1E3F20; --gold:#C5A059; --gold-light:#FBF6EA; --lightgrey:#F4F6F4; --white:#FFFFFF; --border:#E5E7EB; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--lightgrey); color: var(--darkgreen); font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: 1fr; }
+    @media (min-width: 1024px) { .grid-main { grid-template-columns: 1fr 2fr; } }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; }
+    .header-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; position: sticky; top: 0; z-index: 20; }
+    .banner { background: var(--darkgreen); color: var(--white); border-radius: 1rem; padding: 1.25rem; border-bottom: 4px solid var(--gold); }
+    .badge-gold { background: var(--gold-light); color: var(--darkgreen); border: 1px solid rgba(197,160,89,0.5); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .btn { border: none; border-radius: 0.6rem; padding: 0.5rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-block; }
+    .btn-macha { background: var(--macha); color: var(--white); }
+    .btn-macha:hover { background: var(--darkgreen); }
+    .btn-dark { background: var(--darkgreen); color: var(--white); }
+    .btn-light { background: var(--white); color: var(--darkgreen); border: 1px solid #D1D5DB; }
+    .btn-danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, textarea { width: 100%; border: 1px solid #D1D5DB; border-radius: 0.55rem; padding: 0.5rem 0.65rem; font-size: 0.85rem; font-family: inherit; color: var(--darkgreen); background: var(--white); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.6rem; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.8rem; }
+    th { background: var(--lightgrey); font-weight: 700; }
+    .muted { color: #6B7280; font-size: 0.75rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .flex-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    @media print { .no-print { display: none !important; } body { background: var(--white); } }
+  </style>
+</head>
+<body>
+  <header class="header-bar no-print">
+    <div class="container flex-between">
+      <div class="flex-gap">
+        <a href="/index.html" class="btn btn-light">← Dashboard Utama</a>
+        <div>
+          <strong style="font-size:0.95rem;">Bilik Akaun — Sofie</strong>
+          <div class="muted">Lejar, Pendapatan, Perbelanjaan & Pengesahan Admin (Supabase Sync)</div>
+        </div>
+      </div>
+      <div class="flex-gap">
+        <button onclick="pullFinanceFromSupabase()" class="btn btn-light">Tarik Data Awan</button>
+        <button onclick="exportFinanceCsv()" class="btn btn-light">Eksport CSV</button>
+        <button onclick="window.print()" class="btn btn-dark">Cetak Laporan</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid" style="gap:1.25rem;">
+    <section class="banner flex-between no-print">
+      <div>
+        <span class="badge-gold">PEGAWAI AI: SOFIE · SUPABASE SYNC AKTIF</span>
+        <h1 style="margin:0.4rem 0 0.2rem; font-size:1.3rem;">Bilik Akaun & Kewangan</h1>
+        <p style="margin:0; font-size:0.82rem; color:#E5E7EB;">Setiap transaksi disahkan oleh Admin sebelum dikira dalam baki rasmi.</p>
+      </div>
+      <div>
+        <label style="color:#FBF6EA;">Mod Peranan Semasa</label>
+        <select id="roleMode" onchange="renderFinance()" style="width:auto; min-width:190px;">
+          <option value="user">Staf Pengguna (User)</option>
+          <option value="admin">Admin (Pengesahan Transaksi)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-3">
+      <div class="card"><div class="muted">Jumlah Pendapatan Disahkan</div><div id="sumIncome" style="font-size:1.35rem; font-weight:700; margin-top:0.25rem;">RM 0.00</div></div>
+      <div class="card"><div class="muted">Jumlah Perbelanjaan Disahkan</div><div id="sumExpense" style="font-size:1.35rem; font-weight:700; margin-top:0.25rem;">RM 0.00</div></div>
+      <div class="card"><div class="muted">Baki Bersih Disahkan</div><div id="sumBalance" style="font-size:1.35rem; font-weight:700; margin-top:0.25rem; color:var(--macha);">RM 0.00</div></div>
+    </section>
+
+    <div class="grid grid-main" style="gap:1.25rem; align-items:start;">
+      <section class="card no-print">
+        <h2 style="margin:0 0 0.85rem; font-size:1rem;">Rekod Transaksi Baharu</h2>
+        <form id="txForm" class="grid" style="gap:0.75rem;">
+          <div class="grid grid-cols-2" style="gap:0.6rem;">
+            <div><label>Jenis</label><select id="txType"><option value="Pendapatan">Pendapatan</option><option value="Perbelanjaan">Perbelanjaan</option></select></div>
+            <div><label>Folder</label><select id="txFolder"><option>Lejar</option><option>Pendapatan</option><option>Perbelanjaan</option><option>Resit</option><option>Invois</option><option>Bil</option><option>Dokumen Cukai LHDN</option><option>Laporan Kewangan</option><option>Arkib</option></select></div>
+          </div>
+          <div class="grid grid-cols-2" style="gap:0.6rem;">
+            <div><label>Tarikh</label><input id="txDate" type="date" required /></div>
+            <div><label>No. Rujukan / Resit</label><input id="txDocNo" type="text" placeholder="PERLU DIISI" /></div>
+          </div>
+          <div><label>Pembayar / Pembekal</label><input id="txVendor" type="text" placeholder="PERLU DIISI" /></div>
+          <div class="grid grid-cols-2" style="gap:0.6rem;">
+            <div><label>Kategori</label><select id="txCategory"><option>PERLU DIISI</option><option>Bantuan / Geran</option><option>Yuran / Sumbangan</option><option>Bekalan Pejabat</option><option>Program / Aktiviti</option><option>Utiliti / Bil</option><option>Cukai LHDN</option></select></div>
+            <div><label>Jumlah (RM)</label><input id="txAmount" type="number" step="0.01" min="0" required placeholder="0.00" /></div>
+          </div>
+          <div><label>Keterangan</label><textarea id="txDesc" rows="2" placeholder="PERLU DIISI"></textarea></div>
+          <button type="submit" class="btn btn-macha">Simpan Transaksi</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="flex-between" style="margin-bottom:0.85rem;">
+          <h2 style="margin:0; font-size:1rem;">Senarai Transaksi Kewangan</h2>
+          <input id="txSearch" type="text" oninput="renderFinance()" placeholder="Cari no. resit, pembekal atau folder..." style="width:240px;" />
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Tarikh & No.</th><th>Jenis & Folder</th><th>Keterangan</th><th>Jumlah</th><th>Status</th><th class="no-print">Tindakan</th></tr></thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const DB_NAME = 'SESKOMP_FINANCE_DB', DB_VERSION = 1;
+    let db = null;
+    const valOrTodo = (v) => { const s = (v || '').trim(); return s ? s : 'PERLU DIISI'; };
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const fmtRm = (n) => 'RM ' + Number(n || 0).toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function openDb() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => { const d = e.target.result; if (!d.objectStoreNames.contains('transactions')) d.createObjectStore('transactions', { keyPath: 'id' }); };
+        req.onsuccess = (e) => { db = e.target.result; res(db); };
+        req.onerror = (e) => rej(e.target.error);
+      });
+    }
+    const getAllTx = () => new Promise((res, rej) => { const r = db.transaction('transactions', 'readonly').objectStore('transactions').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+    const putTx = (rec) => new Promise((res, rej) => { const r = db.transaction('transactions', 'readwrite').objectStore('transactions').put(rec); r.onsuccess = () => res(rec); r.onerror = () => rej(r.error); });
+    const delTx = (id) => new Promise((res, rej) => { const r = db.transaction('transactions', 'readwrite').objectStore('transactions').delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+
+    async function syncTxRow(rec) {
+      if (!window.seskompCloudSync) return;
+      await window.seskompCloudSync.upsert('vo_financial_transactions', {
+        id: rec.id, tx_type: rec.type, folder_name: rec.folder, tx_date: rec.txDate, doc_no: rec.docNo,
+        vendor_name: rec.vendor, category_name: rec.category, amount: rec.amount, status_label: rec.status,
+        description_text: rec.description, admin_confirmed: Boolean(rec.adminConfirmed), payload_json: rec, updated_at: rec.updatedAt
+      });
+    }
+
+    document.getElementById('txForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rec = {
+        id: 'FIN-' + Date.now(),
+        type: document.getElementById('txType').value,
+        folder: document.getElementById('txFolder').value,
+        txDate: document.getElementById('txDate').value || new Date().toISOString().slice(0, 10),
+        docNo: valOrTodo(document.getElementById('txDocNo').value),
+        vendor: valOrTodo(document.getElementById('txVendor').value),
+        category: document.getElementById('txCategory').value,
+        amount: parseFloat(document.getElementById('txAmount').value) || 0,
+        description: valOrTodo(document.getElementById('txDesc').value),
+        adminConfirmed: false,
+        status: 'Menunggu Pengesahan Admin',
+        updatedAt: new Date().toISOString()
+      };
+      await putTx(rec);
+      await syncTxRow(rec);
+      e.target.reset();
+      await renderFinance();
+    });
+
+    async function approveByAdmin(id) {
+      if (document.getElementById('roleMode').value !== 'admin') { alert('Tukar mod kepada Admin terlebih dahulu.'); return; }
+      const list = await getAllTx();
+      const rec = list.find(x => x.id === id);
+      if (!rec) return;
+      rec.adminConfirmed = true;
+      rec.status = 'Disahkan Admin';
+      rec.updatedAt = new Date().toISOString();
+      await putTx(rec);
+      await syncTxRow(rec);
+      await renderFinance();
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm('Padam transaksi ini?')) return;
+      await delTx(id);
+      if (window.seskompCloudSync) await window.seskompCloudSync.remove('vo_financial_transactions', id);
+      await renderFinance();
+    }
+
+    async function pullFinanceFromSupabase() {
+      if (!window.seskompCloudSync || !navigator.onLine) return;
+      const res = await window.seskompCloudSync.fetchAll('vo_financial_transactions', 'updated_at', false);
+      if (res.ok && Array.isArray(res.data)) {
+        for (const r of res.data) {
+          await putTx({
+            id: r.id, type: r.tx_type || 'Perbelanjaan', folder: r.folder_name || 'Lejar', txDate: r.tx_date || '',
+            docNo: r.doc_no || 'PERLU DIISI', vendor: r.vendor_name || 'PERLU DIISI', category: r.category_name || 'PERLU DIISI',
+            amount: Number(r.amount) || 0, description: r.description_text || 'PERLU DIISI',
+            adminConfirmed: Boolean(r.admin_confirmed), status: r.status_label || (r.admin_confirmed ? 'Disahkan Admin' : 'Menunggu Pengesahan Admin'),
+            updatedAt: r.updated_at || new Date().toISOString()
+          });
+        }
+        await renderFinance();
+      }
+    }
+
+    async function renderFinance() {
+      const role = document.getElementById('roleMode').value;
+      const q = (document.getElementById('txSearch').value || '').trim().toLowerCase();
+      const list = await getAllTx();
+      list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+      let inc = 0, exp = 0;
+      list.forEach(t => { if (t.adminConfirmed) { if (t.type === 'Pendapatan') inc += Number(t.amount) || 0; else exp += Number(t.amount) || 0; } });
+      document.getElementById('sumIncome').textContent = fmtRm(inc);
+      document.getElementById('sumExpense').textContent = fmtRm(exp);
+      document.getElementById('sumBalance').textContent = fmtRm(inc - exp);
+
+      const filtered = list.filter(t => !q || `${t.docNo} ${t.vendor} ${t.folder} ${t.description}`.toLowerCase().includes(q));
+      const tbody = document.getElementById('txTableBody');
+      if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#9CA3AF;">Tiada rekod transaksi.</td></tr>'; return; }
+      tbody.innerHTML = filtered.map(t => `
+        <tr>
+          <td><strong>${esc(t.txDate)}</strong><div class="muted">${esc(t.docNo)}</div></td>
+          <td><strong>${esc(t.type)}</strong><div class="muted">${esc(t.folder)}</div></td>
+          <td><strong>${esc(t.vendor)}</strong><div class="muted">${esc(t.description)}</div></td>
+          <td><strong>${fmtRm(t.amount)}</strong></td>
+          <td><span class="badge-gold">${esc(t.status)}</span></td>
+          <td class="no-print">
+            <div class="flex-gap">
+              ${!t.adminConfirmed && role === 'admin' ? `<button onclick="approveByAdmin('${t.id}')" class="btn btn-macha" style="padding:0.25rem 0.55rem;">Sahkan</button>` : ''}
+              <button onclick="deleteTransaction('${t.id}')" class="btn btn-danger" style="padding:0.25rem 0.55rem;">Padam</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function exportFinanceCsv() {
+      const list = await getAllTx();
+      const header = ['ID','Tarikh','Jenis','Folder','NoRujukan','Pembekal','Kategori','Jumlah','Status'];
+      const rows = list.map(t => [t.id, t.txDate, t.type, t.folder, t.docNo, t.vendor, t.category, t.amount, t.status]);
+      const csv = [header, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `seskomp-kewangan-${Date.now()}.csv`; a.click();
+    }
+
+    (async function init() { document.getElementById('txDate').value = new Date().toISOString().slice(0, 10); await openDb(); await pullFinanceFromSupabase(); await renderFinance(); })();
+  </script>
+</body>
+</html>

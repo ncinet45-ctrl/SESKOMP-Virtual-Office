@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilik Tugas Khas — Maya (SESKOMP VIRTUAL OFFICE)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6B8E23" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/seskomp-supabase.js"></script>
+  <style>
+    :root { --macha:#6B8E23; --darkgreen:#1E3F20; --gold:#C5A059; --gold-light:#FBF6EA; --lightgrey:#F4F6F4; --white:#FFFFFF; --border:#E5E7EB; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--lightgrey); color: var(--darkgreen); font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: 1fr; }
+    @media (min-width: 1024px) { .grid-main { grid-template-columns: 1fr 2fr; } }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; }
+    .header-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; position: sticky; top: 0; z-index: 20; }
+    .banner { background: var(--darkgreen); color: var(--white); border-radius: 1rem; padding: 1.25rem; border-bottom: 4px solid var(--gold); }
+    .badge-gold { background: var(--gold-light); color: var(--darkgreen); border: 1px solid rgba(197,160,89,0.5); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .btn { border: none; border-radius: 0.6rem; padding: 0.5rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-block; }
+    .btn-macha { background: var(--macha); color: var(--white); }
+    .btn-macha:hover { background: var(--darkgreen); }
+    .btn-dark { background: var(--darkgreen); color: var(--white); }
+    .btn-light { background: var(--white); color: var(--darkgreen); border: 1px solid #D1D5DB; }
+    .btn-danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, textarea { width: 100%; border: 1px solid #D1D5DB; border-radius: 0.55rem; padding: 0.5rem 0.65rem; font-size: 0.85rem; font-family: inherit; color: var(--darkgreen); background: var(--white); }
+    .a4-paper { background: var(--white); border: 1px solid #D1D5DB; border-radius: 0.75rem; padding: 1.5rem; }
+    .record-item { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem; background: var(--white); }
+    .muted { color: #6B7280; font-size: 0.75rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .flex-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    @media print { .no-print { display: none !important; } body { background: var(--white); } .a4-paper { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <header class="header-bar no-print">
+    <div class="container flex-between">
+      <div class="flex-gap">
+        <a href="/index.html" class="btn btn-light">← Dashboard Utama</a>
+        <div>
+          <strong style="font-size:0.95rem;">Bilik Tugas Khas — Maya</strong>
+          <div class="muted">Penyelidikan, Analisis, Kertas Kerja & Pembentangan (Supabase Sync)</div>
+        </div>
+      </div>
+      <div class="flex-gap">
+        <button onclick="pullTasksFromSupabase()" class="btn btn-light">Tarik Data Awan</button>
+        <button onclick="saveSpecialTaskRecord()" class="btn btn-macha">Simpan Tugasan</button>
+        <button onclick="window.print()" class="btn btn-dark">Cetak Dokumen</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid" style="gap:1.25rem;">
+    <section class="banner flex-between no-print">
+      <div>
+        <span class="badge-gold">PEGAWAI AI: MAYA · SUPABASE SYNC AKTIF</span>
+        <h1 style="margin:0.4rem 0 0.2rem; font-size:1.3rem;">Bilik Tugas Khas, Penyelidikan & Kertas Kerja</h1>
+        <p style="margin:0; font-size:0.82rem; color:#E5E7EB;">Maklumat belum lengkap ditandakan automatik sebagai <strong>PERLU DIISI</strong>.</p>
+      </div>
+      <div>
+        <label style="color:#FBF6EA;">Mod Peranan</label>
+        <select id="roleMode" onchange="renderTaskList()" style="width:auto; min-width:190px;">
+          <option value="user">Staf Pengguna (User)</option>
+          <option value="admin">Admin (Kelulusan Dokumen)</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="grid grid-main" style="gap:1.25rem; align-items:start;">
+      <section class="card grid no-print" style="gap:0.75rem;">
+        <h2 style="margin:0; font-size:1rem;">Borang Tugasan / Kertas Kerja</h2>
+        <div class="grid grid-cols-2" style="gap:0.6rem;">
+          <div><label>Folder</label><select id="taskFolder"><option>Tugasan Aktif</option><option>Tugasan Selesai</option><option>Penyelidikan</option><option>Analisis</option><option selected>Kertas Kerja</option><option>Laporan</option><option>Pembentangan</option><option>Arkib</option></select></div>
+          <div><label>Status</label><select id="taskStatus"><option>Dalam Pelaksanaan</option><option>Selesai</option><option>Menunggu Kelulusan Admin</option></select></div>
+        </div>
+        <div><label>Tajuk Tugasan / Kertas Kerja</label><input id="taskTitle" type="text" oninput="syncTaskPreview()" placeholder="PERLU DIISI" /></div>
+        <div class="grid grid-cols-2" style="gap:0.6rem;">
+          <div><label>Tarikh</label><input id="taskDate" type="date" oninput="syncTaskPreview()" /></div>
+          <div><label>Pegawai Bertanggungjawab</label><input id="taskPic" type="text" oninput="syncTaskPreview()" placeholder="PERLU DIISI" /></div>
+        </div>
+        <div><label>Objektif / Latar Belakang</label><textarea id="taskObjective" rows="2" oninput="syncTaskPreview()" placeholder="PERLU DIISI"></textarea></div>
+        <div><label>Dapatan / Analisis / Cadangan</label><textarea id="taskAnalysis" rows="3" oninput="syncTaskPreview()" placeholder="PERLU DIISI"></textarea></div>
+        <div><label>Anggaran Kos / Implikasi</label><input id="taskCost" type="text" oninput="syncTaskPreview()" placeholder="PERLU DIISI" /></div>
+        <div class="flex-gap">
+          <button onclick="saveSpecialTaskRecord()" class="btn btn-macha">Simpan Rekod</button>
+          <button onclick="resetTaskForm()" class="btn btn-light">Dokumen Baharu</button>
+        </div>
+        <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:0.25rem 0;" />
+        <div>
+          <h3 style="margin:0 0 0.5rem; font-size:0.9rem;">Rekod Tugasan Tersimpan</h3>
+          <div id="taskSavedList" class="grid" style="gap:0.5rem;"></div>
+        </div>
+      </section>
+
+      <section class="a4-paper grid" style="gap:0.9rem;">
+        <div class="flex-between" style="border-bottom:2px solid var(--darkgreen); padding-bottom:0.75rem;">
+          <div>
+            <div class="muted" style="font-weight:700; color:var(--macha);">DOKUMEN RASMI · SESKOMP VIRTUAL OFFICE</div>
+            <h2 style="margin:0.2rem 0 0; font-size:1.25rem;" id="prevTaskTitle">PERLU DIISI</h2>
+          </div>
+          <span class="badge-gold" id="prevTaskStatus">Dalam Pelaksanaan</span>
+        </div>
+        <div class="grid md-cols-2" style="gap:0.7rem; background:var(--lightgrey); padding:0.9rem; border-radius:0.75rem; font-size:0.85rem;">
+          <div><strong>Folder:</strong> <span id="prevTaskFolder">Kertas Kerja</span></div>
+          <div><strong>Tarikh:</strong> <span id="prevTaskDate">PERLU DIISI</span></div>
+          <div><strong>Pegawai / PIC:</strong> <span id="prevTaskPic">PERLU DIISI</span></div>
+          <div><strong>Anggaran Kos / Implikasi:</strong> <span id="prevTaskCost">PERLU DIISI</span></div>
+        </div>
+        <div><h3 style="margin:0 0 0.3rem; font-size:0.92rem;">1. Objektif / Latar Belakang</h3><p id="prevTaskObjective" style="margin:0; font-size:0.85rem; white-space:pre-line;">PERLU DIISI</p></div>
+        <div><h3 style="margin:0 0 0.3rem; font-size:0.92rem;">2. Dapatan / Analisis / Cadangan</h3><p id="prevTaskAnalysis" style="margin:0; font-size:0.85rem; white-space:pre-line;">PERLU DIISI</p></div>
+        <div style="border-top:1px solid var(--border); padding-top:0.75rem; font-size:0.75rem; color:#6B7280;">SESKOMP Virtual Office dibangunkan oleh Ustaz Nasarudin bin Musa, PK Pentadbiran SK Serting Hilir Kompleks.</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const DB_NAME = 'SESKOMP_SPECIAL_TASK_DB', DB_VERSION = 1;
+    let db = null, currentTaskId = null;
+    const valOrTodo = (v) => { const s = (v || '').trim(); return s ? s : 'PERLU DIISI'; };
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function openDb() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => { const d = e.target.result; if (!d.objectStoreNames.contains('special_tasks')) d.createObjectStore('special_tasks', { keyPath: 'id' }); };
+        req.onsuccess = (e) => { db = e.target.result; res(db); };
+        req.onerror = (e) => rej(e.target.error);
+      });
+    }
+    const getAllTasks = () => new Promise((res, rej) => { const r = db.transaction('special_tasks', 'readonly').objectStore('special_tasks').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+    const putTask = (rec) => new Promise((res, rej) => { const r = db.transaction('special_tasks', 'readwrite').objectStore('special_tasks').put(rec); r.onsuccess = () => res(rec); r.onerror = () => rej(r.error); });
+    const delTask = (id) => new Promise((res, rej) => { const r = db.transaction('special_tasks', 'readwrite').objectStore('special_tasks').delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+
+    function collectTaskDoc() {
+      return {
+        folder: document.getElementById('taskFolder').value,
+        status: document.getElementById('taskStatus').value,
+        title: valOrTodo(document.getElementById('taskTitle').value),
+        date: document.getElementById('taskDate').value || 'PERLU DIISI',
+        pic: valOrTodo(document.getElementById('taskPic').value),
+        objective: valOrTodo(document.getElementById('taskObjective').value),
+        analysis: valOrTodo(document.getElementById('taskAnalysis').value),
+        cost: valOrTodo(document.getElementById('taskCost').value)
+      };
+    }
+
+    function syncTaskPreview() {
+      const d = collectTaskDoc();
+      document.getElementById('prevTaskTitle').textContent = d.title;
+      document.getElementById('prevTaskStatus').textContent = d.status;
+      document.getElementById('prevTaskFolder').textContent = d.folder;
+      document.getElementById('prevTaskDate').textContent = d.date;
+      document.getElementById('prevTaskPic').textContent = d.pic;
+      document.getElementById('prevTaskCost').textContent = d.cost;
+      document.getElementById('prevTaskObjective').textContent = d.objective;
+      document.getElementById('prevTaskAnalysis').textContent = d.analysis;
+    }
+
+    async function saveSpecialTaskRecord() {
+      const d = collectTaskDoc();
+      const rec = { id: currentTaskId || ('TSK-' + Date.now()), folder: d.folder, status: d.status, doc: d, updatedAt: new Date().toISOString() };
+      currentTaskId = rec.id;
+      await putTask(rec);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_special_tasks', { id: rec.id, folder_name: rec.folder, status_label: rec.status, doc_json: rec.doc, updated_at: rec.updatedAt });
+      }
+      await renderTaskList();
+      alert('Rekod tugasan disimpan ke IndexedDB & Supabase.');
+    }
+
+    async function approveTaskRecord(id) {
+      if (document.getElementById('roleMode').value !== 'admin') { alert('Tukar mod kepada Admin terlebih dahulu.'); return; }
+      const list = await getAllTasks();
+      const rec = list.find(x => x.id === id);
+      if (!rec) return;
+      rec.status = 'Diluluskan Admin';
+      rec.doc.status = 'Diluluskan Admin';
+      rec.updatedAt = new Date().toISOString();
+      await putTask(rec);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_special_tasks', { id: rec.id, folder_name: rec.folder, status_label: rec.status, doc_json: rec.doc, updated_at: rec.updatedAt });
+      }
+      await renderTaskList();
+    }
+
+    async function pullTasksFromSupabase() {
+      if (!window.seskompCloudSync || !navigator.onLine) return;
+      const res = await window.seskompCloudSync.fetchAll('vo_special_tasks', 'updated_at', false);
+      if (res.ok && Array.isArray(res.data)) {
+        for (const r of res.data) {
+          await putTask({ id: r.id, folder: r.folder_name || 'Kertas Kerja', status: r.status_label || 'Dalam Pelaksanaan', doc: r.doc_json || {}, updatedAt: r.updated_at || new Date().toISOString() });
+        }
+        await renderTaskList();
+      }
+    }
+
+    async function renderTaskList() {
+      const role = document.getElementById('roleMode').value;
+      const list = await getAllTasks();
+      list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const box = document.getElementById('taskSavedList');
+      if (list.length === 0) { box.innerHTML = '<p class="muted">Belum ada rekod tugasan.</p>'; return; }
+      box.innerHTML = list.map(item => `
+        <div class="record-item">
+          <div class="flex-between"><strong style="font-size:0.82rem;">${esc(item.doc.title || 'PERLU DIISI')}</strong><span class="badge-gold">${esc(item.status)}</span></div>
+          <div class="muted" style="margin-top:0.2rem;">${esc(item.folder)} · ${esc(item.id)}</div>
+          <div class="flex-gap" style="margin-top:0.45rem;">
+            <button onclick="loadTaskRecord('${item.id}')" class="btn btn-light" style="padding:0.25rem 0.6rem;">Buka</button>
+            ${role === 'admin' && item.status !== 'Diluluskan Admin' ? `<button onclick="approveTaskRecord('${item.id}')" class="btn btn-macha" style="padding:0.25rem 0.6rem;">Luluskan</button>` : ''}
+            <button onclick="removeTaskRecord('${item.id}')" class="btn btn-danger" style="padding:0.25rem 0.6rem;">Padam</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadTaskRecord(id) {
+      const list = await getAllTasks();
+      const f = list.find(x => x.id === id);
+      if (!f) return;
+      currentTaskId = f.id;
+      const d = f.doc || {};
+      document.getElementById('taskFolder').value = f.folder || 'Kertas Kerja';
+      document.getElementById('taskStatus').value = f.status || 'Dalam Pelaksanaan';
+      document.getElementById('taskTitle').value = d.title === 'PERLU DIISI' ? '' : (d.title || '');
+      document.getElementById('taskDate').value = d.date && d.date !== 'PERLU DIISI' ? d.date : '';
+      document.getElementById('taskPic').value = d.pic === 'PERLU DIISI' ? '' : (d.pic || '');
+      document.getElementById('taskObjective').value = d.objective === 'PERLU DIISI' ? '' : (d.objective || '');
+      document.getElementById('taskAnalysis').value = d.analysis === 'PERLU DIISI' ? '' : (d.analysis || '');
+      document.getElementById('taskCost').value = d.cost === 'PERLU DIISI' ? '' : (d.cost || '');
+      syncTaskPreview();
+    }
+
+    async function removeTaskRecord(id) {
+      if (!confirm('Padam rekod tugasan ini?')) return;
+      await delTask(id);
+      if (window.seskompCloudSync) await window.seskompCloudSync.remove('vo_special_tasks', id);
+      if (currentTaskId === id) resetTaskForm();
+      await renderTaskList();
+    }
+
+    function resetTaskForm() {
+      currentTaskId = null;
+      ['taskTitle','taskDate','taskPic','taskObjective','taskAnalysis','taskCost'].forEach(id => { document.getElementById(id).value = ''; });
+      syncTaskPreview();
+    }
+
+    (async function init() { await openDb(); await pullTasksFromSupabase(); await renderTaskList(); syncTaskPreview(); })();
+  </script>
+</body>
+</html>

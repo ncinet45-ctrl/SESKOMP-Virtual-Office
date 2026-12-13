@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilik OPR — Suria (SESKOMP VIRTUAL OFFICE)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6B8E23" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/seskomp-supabase.js"></script>
+  <style>
+    :root { --macha:#6B8E23; --darkgreen:#1E3F20; --gold:#C5A059; --gold-light:#FBF6EA; --lightgrey:#F4F6F4; --white:#FFFFFF; --border:#E5E7EB; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--lightgrey); color: var(--darkgreen); font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: 1fr; }
+    @media (min-width: 768px) { .md-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .md-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .grid-main { grid-template-columns: 1fr 2fr; } }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; }
+    .header-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; position: sticky; top: 0; z-index: 20; }
+    .banner { background: var(--darkgreen); color: var(--white); border-radius: 1rem; padding: 1.25rem; border-bottom: 4px solid var(--gold); }
+    .badge-gold { background: var(--gold-light); color: var(--darkgreen); border: 1px solid rgba(197,160,89,0.5); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .btn { border: none; border-radius: 0.6rem; padding: 0.55rem 0.9rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-block; }
+    .btn-macha { background: var(--macha); color: var(--white); }
+    .btn-macha:hover { background: var(--darkgreen); }
+    .btn-dark { background: var(--darkgreen); color: var(--white); }
+    .btn-light { background: var(--white); color: var(--darkgreen); border: 1px solid #D1D5DB; }
+    .btn-danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, textarea { width: 100%; border: 1px solid #D1D5DB; border-radius: 0.55rem; padding: 0.5rem 0.65rem; font-size: 0.85rem; font-family: inherit; color: var(--darkgreen); background: var(--white); }
+    .a4-preview { background: var(--white); border: 1px solid #D1D5DB; border-radius: 0.75rem; padding: 1.5rem; }
+    .photo-card { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.6rem; background: var(--lightgrey); }
+    .photo-card img { width: 100%; height: 150px; object-fit: cover; border-radius: 0.5rem; display: block; background: #E5E7EB; }
+    .record-item { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem; background: var(--white); }
+    .muted { color: #6B7280; font-size: 0.75rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .flex-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    @media print { .no-print { display: none !important; } body { background: var(--white); } .a4-preview { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <header class="header-bar no-print">
+    <div class="container flex-between">
+      <div class="flex-gap">
+        <a href="/index.html" class="btn btn-light">← Dashboard Utama</a>
+        <div>
+          <strong style="font-size:0.95rem;">Bilik OPR — Suria</strong>
+          <div class="muted">Rekod Operasi, Aktiviti & Pelaporan Sekolah (Supabase Sync)</div>
+        </div>
+      </div>
+      <div class="flex-gap">
+        <button onclick="pullOprFromSupabase()" class="btn btn-light">Tarik Data Awan</button>
+        <button onclick="saveCurrentOpr()" class="btn btn-macha">Simpan Rekod OPR</button>
+        <button onclick="window.print()" class="btn btn-dark">Cetak OPR</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid" style="gap:1.25rem;">
+    <section class="banner flex-between no-print">
+      <div>
+        <span class="badge-gold">PEGAWAI AI: SURIA · SUPABASE SYNC AKTIF</span>
+        <h1 style="margin:0.4rem 0 0.2rem; font-size:1.3rem;">Bilik Operasi & Pelaporan (OPR)</h1>
+        <p style="margin:0; font-size:0.82rem; color:#E5E7EB;">Maklumat tidak lengkap ditandakan automatik sebagai <strong>PERLU DIISI</strong>.</p>
+      </div>
+      <div class="flex-gap">
+        <button onclick="applyOprTemplate(1)" class="btn btn-light">Template 1: Program Rasmi</button>
+        <button onclick="applyOprTemplate(2)" class="btn btn-light">Template 2: Aktiviti Murid/Guru</button>
+      </div>
+    </section>
+
+    <div class="grid grid-main" style="gap:1.25rem; align-items:start;">
+      <section class="card grid no-print" style="gap:0.85rem;">
+        <h2 style="margin:0; font-size:1rem;">Borang Penyediaan OPR</h2>
+        <div><label>Folder Simpanan</label><select id="oprFolder"><option>OPR 2027</option><option>OPR 2026</option><option selected>Program Sekolah</option><option>Aktiviti Murid</option><option>Aktiviti Guru</option><option>Gambar Program</option><option>Template OPR</option><option>Arkib</option></select></div>
+        <div><label>Nama Program / Aktiviti</label><input id="oprProgram" type="text" oninput="syncPreview()" placeholder="PERLU DIISI" /></div>
+        <div class="grid grid-cols-2" style="gap:0.6rem;">
+          <div><label>Tarikh</label><input id="oprDate" type="date" oninput="syncPreview()" /></div>
+          <div><label>Masa</label><input id="oprTime" type="text" oninput="syncPreview()" placeholder="PERLU DIISI" /></div>
+        </div>
+        <div><label>Tempat / Lokasi</label><input id="oprVenue" type="text" oninput="syncPreview()" placeholder="PERLU DIISI" /></div>
+        <div><label>Penganjur / Unit</label><input id="oprOrganizer" type="text" oninput="syncPreview()" placeholder="PERLU DIISI" /></div>
+        <div><label>Sasaran / Kehadiran</label><input id="oprTarget" type="text" oninput="syncPreview()" placeholder="PERLU DIISI" /></div>
+        <div><label>Ringkasan Pelaksanaan</label><textarea id="oprSummary" rows="3" oninput="syncPreview()" placeholder="PERLU DIISI"></textarea></div>
+        <div><label>Impak / Keberhasilan</label><textarea id="oprImpact" rows="2" oninput="syncPreview()" placeholder="PERLU DIISI"></textarea></div>
+        <div><label>Muat Naik Gambar Program</label><input id="oprPhotoInput" type="file" accept="image/*" multiple onchange="handleOprPhotos(event)" /></div>
+        <div class="flex-gap">
+          <button onclick="saveCurrentOpr()" class="btn btn-macha">Simpan ke IndexedDB & Supabase</button>
+          <button onclick="resetOprForm()" class="btn btn-light">Borang Baharu</button>
+        </div>
+        <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:0.25rem 0;" />
+        <div>
+          <h3 style="margin:0 0 0.5rem; font-size:0.9rem;">Rekod OPR Tersimpan</h3>
+          <div id="oprSavedList" class="grid" style="gap:0.5rem;"></div>
+        </div>
+      </section>
+
+      <section class="a4-preview grid" style="gap:1rem;">
+        <div class="flex-between" style="border-bottom:2px solid var(--darkgreen); padding-bottom:0.75rem;">
+          <div>
+            <div class="muted" style="font-weight:700; color:var(--macha);">DOKUMEN RASMI · SESKOMP VIRTUAL OFFICE</div>
+            <h2 style="margin:0.2rem 0 0; font-size:1.25rem;">LAPORAN ONE PAGE REPORT (OPR)</h2>
+          </div>
+          <div style="text-align:right;"><span class="badge-gold" id="prevFolderBadge">Program Sekolah</span><div class="muted" id="prevTemplateLabel">Template 1</div></div>
+        </div>
+        <div class="grid md-cols-2" style="gap:0.75rem; background:var(--lightgrey); padding:0.9rem; border-radius:0.75rem; font-size:0.85rem;">
+          <div><strong>Program / Aktiviti:</strong> <span id="prevProgram">PERLU DIISI</span></div>
+          <div><strong>Tarikh & Masa:</strong> <span id="prevDateTime">PERLU DIISI</span></div>
+          <div><strong>Tempat:</strong> <span id="prevVenue">PERLU DIISI</span></div>
+          <div><strong>Penganjur:</strong> <span id="prevOrganizer">PERLU DIISI</span></div>
+          <div style="grid-column:1 / -1;"><strong>Sasaran / Kehadiran:</strong> <span id="prevTarget">PERLU DIISI</span></div>
+        </div>
+        <div><h3 style="margin:0 0 0.35rem; font-size:0.92rem;">Ringkasan Pelaksanaan</h3><p id="prevSummary" style="margin:0; font-size:0.85rem; white-space:pre-line;">PERLU DIISI</p></div>
+        <div><h3 style="margin:0 0 0.35rem; font-size:0.92rem;">Impak / Keberhasilan</h3><p id="prevImpact" style="margin:0; font-size:0.85rem; white-space:pre-line;">PERLU DIISI</p></div>
+        <div><h3 style="margin:0 0 0.5rem; font-size:0.92rem;">Gambar Aktiviti & Kapsyen</h3><div id="prevPhotosGrid" class="grid md-cols-3" style="gap:0.75rem;"></div></div>
+        <div style="border-top:1px solid var(--border); padding-top:0.75rem; font-size:0.75rem; color:#6B7280;">SESKOMP Virtual Office dibangunkan oleh Ustaz Nasarudin bin Musa, PK Pentadbiran SK Serting Hilir Kompleks.</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const DB_NAME = 'SESKOMP_OPR_DB', DB_VERSION = 1;
+    let db = null, currentRecordId = null, currentTemplateId = 1, currentPhotos = [];
+    const valOrTodo = (v) => { const s = (v || '').trim(); return s ? s : 'PERLU DIISI'; };
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function openDb() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => { const d = e.target.result; if (!d.objectStoreNames.contains('opr_records')) d.createObjectStore('opr_records', { keyPath: 'id' }); };
+        req.onsuccess = (e) => { db = e.target.result; res(db); };
+        req.onerror = (e) => rej(e.target.error);
+      });
+    }
+    const getAllOpr = () => new Promise((res, rej) => { const r = db.transaction('opr_records', 'readonly').objectStore('opr_records').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+    const putOpr = (rec) => new Promise((res, rej) => { const r = db.transaction('opr_records', 'readwrite').objectStore('opr_records').put(rec); r.onsuccess = () => res(rec); r.onerror = () => rej(r.error); });
+    const delOpr = (id) => new Promise((res, rej) => { const r = db.transaction('opr_records', 'readwrite').objectStore('opr_records').delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+
+    function applyOprTemplate(tplId) {
+      currentTemplateId = tplId;
+      if (tplId === 1) {
+        if (!document.getElementById('oprOrganizer').value) document.getElementById('oprOrganizer').value = 'Unit Kurikulum / HEM / Kokurikulum';
+        if (!document.getElementById('oprSummary').value) document.getElementById('oprSummary').value = 'Program dilaksanakan mengikut jadual yang ditetapkan dengan penglibatan warga sekolah.\nPERLU DIISI: Butiran pengisian/tentatif khusus.';
+      } else {
+        if (!document.getElementById('oprOrganizer').value) document.getElementById('oprOrganizer').value = 'Bilik OPR — Suria';
+        if (!document.getElementById('oprTarget').value) document.getElementById('oprTarget').value = 'Murid dan Guru Terlibat — PERLU DIISI';
+      }
+      syncPreview();
+    }
+
+    function collectFormData() {
+      return {
+        folder: document.getElementById('oprFolder').value,
+        templateId: currentTemplateId,
+        program: valOrTodo(document.getElementById('oprProgram').value),
+        date: document.getElementById('oprDate').value || 'PERLU DIISI',
+        time: valOrTodo(document.getElementById('oprTime').value),
+        venue: valOrTodo(document.getElementById('oprVenue').value),
+        organizer: valOrTodo(document.getElementById('oprOrganizer').value),
+        target: valOrTodo(document.getElementById('oprTarget').value),
+        summary: valOrTodo(document.getElementById('oprSummary').value),
+        impact: valOrTodo(document.getElementById('oprImpact').value)
+      };
+    }
+
+    function syncPreview() {
+      const d = collectFormData();
+      document.getElementById('prevFolderBadge').textContent = d.folder;
+      document.getElementById('prevTemplateLabel').textContent = 'Template ' + d.templateId;
+      document.getElementById('prevProgram').textContent = d.program;
+      document.getElementById('prevDateTime').textContent = `${d.date} · ${d.time}`;
+      document.getElementById('prevVenue').textContent = d.venue;
+      document.getElementById('prevOrganizer').textContent = d.organizer;
+      document.getElementById('prevTarget').textContent = d.target;
+      document.getElementById('prevSummary').textContent = d.summary;
+      document.getElementById('prevImpact').textContent = d.impact;
+      renderPhotosPreview();
+    }
+
+    function handleOprPhotos(e) {
+      const files = Array.from(e.target.files || []);
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          currentPhotos.push({ id: 'P-' + Date.now() + '-' + Math.random().toString(36).slice(2,5), name: file.name, dataUrl: ev.target.result, caption: 'PERLU DIISI' });
+          renderPhotosPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotosPreview() {
+      const grid = document.getElementById('prevPhotosGrid');
+      if (currentPhotos.length === 0) {
+        grid.innerHTML = '<div class="photo-card"><p class="muted" style="margin:0;">Tiada gambar dimuat naik (PERLU DIISI).</p></div>';
+        return;
+      }
+      grid.innerHTML = currentPhotos.map((p, idx) => `
+        <div class="photo-card">
+          ${p.dataUrl ? `<img src="${p.dataUrl}" alt="${esc(p.name)}" />` : `<div style="height:120px;display:flex;align-items:center;justify-content:center;background:#E5E7EB;border-radius:0.5rem;font-size:0.75rem;">${esc(p.name)}</div>`}
+          <div style="margin-top:0.45rem;">
+            <input type="text" value="${esc(p.caption)}" oninput="currentPhotos[${idx}].caption = this.value" placeholder="Kapsyen gambar..." />
+            <div class="flex-between" style="margin-top:0.35rem;"><span class="muted">${esc(p.name)}</span><button type="button" onclick="removePhoto(${idx})" class="btn btn-danger" style="padding:0.2rem 0.5rem;">Buang</button></div>
+          </div>
+        </div>
+      `).join('');
+    }
+    function removePhoto(idx) { currentPhotos.splice(idx, 1); renderPhotosPreview(); }
+
+    async function saveCurrentOpr() {
+      const d = collectFormData();
+      const rec = {
+        id: currentRecordId || ('OPR-' + Date.now()),
+        folder: d.folder,
+        data: d,
+        photos: currentPhotos.map(({ id, name, caption }) => ({ id, name, caption })),
+        updatedAt: new Date().toISOString()
+      };
+      currentRecordId = rec.id;
+      await putOpr(rec);
+      if (window.seskompCloudSync) {
+        await window.seskompCloudSync.upsert('vo_opr_records', {
+          id: rec.id, folder_name: rec.folder, template_id: d.templateId, data_json: d, photos_json: rec.photos, updated_at: rec.updatedAt
+        });
+      }
+      await renderSavedList();
+      alert('Rekod OPR disimpan ke IndexedDB & Supabase.');
+    }
+
+    async function pullOprFromSupabase() {
+      if (!window.seskompCloudSync || !navigator.onLine) return;
+      const res = await window.seskompCloudSync.fetchAll('vo_opr_records', 'updated_at', false);
+      if (res.ok && Array.isArray(res.data)) {
+        for (const r of res.data) {
+          await putOpr({ id: r.id, folder: r.folder_name || 'Program Sekolah', data: r.data_json || {}, photos: r.photos_json || [], updatedAt: r.updated_at || new Date().toISOString() });
+        }
+        await renderSavedList();
+      }
+    }
+
+    async function renderSavedList() {
+      const list = await getAllOpr();
+      list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const box = document.getElementById('oprSavedList');
+      if (list.length === 0) { box.innerHTML = '<p class="muted">Belum ada rekod OPR.</p>'; return; }
+      box.innerHTML = list.map(item => `
+        <div class="record-item">
+          <div class="flex-between"><strong style="font-size:0.82rem;">${esc(item.data.program || 'PERLU DIISI')}</strong><span class="badge-gold">${esc(item.folder)}</span></div>
+          <div class="muted" style="margin-top:0.2rem;">${esc(item.data.date || '')} · ${esc(item.id)}</div>
+          <div class="flex-gap" style="margin-top:0.45rem;">
+            <button onclick="loadOprRecord('${item.id}')" class="btn btn-light" style="padding:0.25rem 0.6rem;">Buka</button>
+            <button onclick="deleteOprRecord('${item.id}')" class="btn btn-danger" style="padding:0.25rem 0.6rem;">Padam</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadOprRecord(id) {
+      const list = await getAllOpr();
+      const found = list.find(x => x.id === id);
+      if (!found) return;
+      currentRecordId = found.id;
+      currentTemplateId = found.data.templateId || 1;
+      currentPhotos = found.photos || [];
+      document.getElementById('oprFolder').value = found.folder || 'Program Sekolah';
+      document.getElementById('oprProgram').value = found.data.program === 'PERLU DIISI' ? '' : (found.data.program || '');
+      document.getElementById('oprDate').value = found.data.date && found.data.date !== 'PERLU DIISI' ? found.data.date : '';
+      document.getElementById('oprTime').value = found.data.time === 'PERLU DIISI' ? '' : (found.data.time || '');
+      document.getElementById('oprVenue').value = found.data.venue === 'PERLU DIISI' ? '' : (found.data.venue || '');
+      document.getElementById('oprOrganizer').value = found.data.organizer === 'PERLU DIISI' ? '' : (found.data.organizer || '');
+      document.getElementById('oprTarget').value = found.data.target === 'PERLU DIISI' ? '' : (found.data.target || '');
+      document.getElementById('oprSummary').value = found.data.summary === 'PERLU DIISI' ? '' : (found.data.summary || '');
+      document.getElementById('oprImpact').value = found.data.impact === 'PERLU DIISI' ? '' : (found.data.impact || '');
+      syncPreview();
+    }
+
+    async function deleteOprRecord(id) {
+      if (!confirm('Padam rekod OPR ini?')) return;
+      await delOpr(id);
+      if (window.seskompCloudSync) await window.seskompCloudSync.remove('vo_opr_records', id);
+      if (currentRecordId === id) resetOprForm();
+      await renderSavedList();
+    }
+
+    function resetOprForm() {
+      currentRecordId = null; currentTemplateId = 1; currentPhotos = [];
+      ['oprProgram','oprDate','oprTime','oprVenue','oprOrganizer','oprTarget','oprSummary','oprImpact'].forEach(id => { document.getElementById(id).value = ''; });
+      syncPreview();
+    }
+
+    (async function init() { await openDb(); await pullOprFromSupabase(); await renderSavedList(); syncPreview(); })();
+  </script>
+</body>
+</html>
