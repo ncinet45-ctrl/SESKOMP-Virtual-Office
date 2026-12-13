@@ -716,7 +716,7 @@
     async function pullFromSupabase() {
       if (!window.seskompCloudSync || !navigator.onLine) return;
 
-      const docsRes = await window.seskompCloudSync.fetchAll('vo_documents', 'updated_at', false);
+      const docsRes = await window.seskompCloudSync.fetchAll('vo_documents');
       if (docsRes.ok && Array.isArray(docsRes.data)) {
         for (const row of docsRes.data) {
           const p = row.payload_json && typeof row.payload_json === 'object' ? row.payload_json : {};
@@ -734,7 +734,7 @@
         }
       }
 
-      const cmdRes = await window.seskompCloudSync.fetchAll('vo_command_tasks', 'created_at', false);
+      const cmdRes = await window.seskompCloudSync.fetchAll('vo_command_tasks');
       if (cmdRes.ok && Array.isArray(cmdRes.data)) {
         for (const row of cmdRes.data) {
           const p = row.payload_json && typeof row.payload_json === 'object' ? row.payload_json : {};
@@ -748,7 +748,7 @@
         }
       }
 
-      const audRes = await window.seskompCloudSync.fetchAll('vo_audit_logs', 'created_at', false);
+      const audRes = await window.seskompCloudSync.fetchAll('vo_audit_logs');
       if (audRes.ok && Array.isArray(audRes.data)) {
         for (const row of audRes.data) {
           await putItem('audit_logs', {
@@ -990,7 +990,7 @@
 
       await putItem('documents', docItem);
       if (window.seskompCloudSync) {
-        await window.seskompCloudSync.upsert('vo_documents', {
+        const upRes = await window.seskompCloudSync.upsert('vo_documents', {
           id: docItem.id,
           room_name: docItem.room,
           folder_name: docItem.folder,
@@ -1002,6 +1002,9 @@
           payload_json: docItem,
           updated_at: new Date().toISOString()
         });
+        if (!upRes.ok) {
+          alert('Ralat sync ke Supabase (vo_documents): ' + (upRes.error || 'Tidak diketahui'));
+        }
       }
       await enqueueSync('DOCUMENT_SAVE', { id: docItem.id, room, folder, title });
       await addAudit('DOC_CREATE', `Simpan "${title}" dalam ${room} / ${folder}`);
@@ -1052,7 +1055,7 @@
       const cmd = { id: 'CMD-' + Date.now(), text, status: 'Direkodkan ke IndexedDB & Supabase', actor: currentUser.email, createdAt: new Date().toISOString() };
       await putItem('commands', cmd);
       if (window.seskompCloudSync) {
-        await window.seskompCloudSync.upsert('vo_command_tasks', {
+        const upRes = await window.seskompCloudSync.upsert('vo_command_tasks', {
           id: cmd.id,
           command_text: cmd.text,
           primary_staff: 'command_centre',
@@ -1062,6 +1065,9 @@
           payload_json: cmd,
           created_at: cmd.createdAt
         });
+        if (!upRes.ok) {
+          alert('Ralat sync ke Supabase (vo_command_tasks): ' + (upRes.error || 'Tidak diketahui'));
+        }
       }
       await enqueueSync('AI_COMMAND_LOG', { id: cmd.id, text });
       document.getElementById('commandInput').value = '';
